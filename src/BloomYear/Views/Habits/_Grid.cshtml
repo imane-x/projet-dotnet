@@ -1,0 +1,9 @@
+@model HabitWeekVm
+@{ string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); }
+<table class="habit-grid">
+    <thead>
+        <tr><th>Habit</th>@foreach (var d in Model.WeekStart.To(Model.WeekStart.AddDays(6))) { <th class="@(d == Model.Today ? "now" : "")" scope="col">@d.ToString("ddd")[..1]<span>@d.ToString("ddd")[1..] @d.Day</span></th> }<th class="wide">Week</th><th class="wide">This month</th></tr></thead>
+<tbody>@foreach (var h in Model.Active) { <tr><td><a class="fw-semibold text-decoration-none" asp-action="Details" asp-route-id="@h.Id">@h.Name</a><div class="muted small">@h.FrequencyText</div></td>
+    @foreach (var d in h.Days) { <td>@if (d.CanToggle) { <form asp-action="Toggle" asp-route-id="@h.Id" asp-route-date="@Iso(d.Date)" method="post" data-async>
+        <button id="h@(h.Id)-@Iso(d.Date)" class="dot @d.State" aria-pressed="@(d.State == HabitDayState.Done ? "true" : "false")" aria-label="@h.Name, @d.Date.ToString("dddd d MMMM")"><i class="bi bi-check-lg"></i></button></form> } else { <span class="dot @d.State" title="@d.State"></span> }</td> }
+    <td class="wide num">@h.WeekDone of @h.WeekGoal</td><td class="wide num">@(h.HasMonthData ? $"{h.MonthPercent}%" : "Not yet")</td></tr> }</tbody></table>

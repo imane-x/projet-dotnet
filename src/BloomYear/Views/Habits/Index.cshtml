@@ -1,0 +1,24 @@
+@model HabitWeekVm
+@{ ViewData["Title"] = "Habits"; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); }
+<div class="head">
+    <div>
+        <h1>Habits</h1>
+        <p>Select a day to check in. A missed day is only a day: consistency is what counts.</p></div>
+    <div class="actions">
+        <div class="pager">
+            <a class="icon-btn" asp-route-week="@Iso(Model.WeekStart.AddDays(-7))" aria-label="Previous week"><i class="bi bi-chevron-left"></i></a>
+            <a class="btn btn-line btn-sm" asp-action="Index" asp-route-week="">This week</a>@if (Model.WeekStart.AddDays(7) <= Model.Today) { <a class="icon-btn" asp-route-week="@Iso(Model.WeekStart.AddDays(7))" aria-label="Next week"><i class="bi bi-chevron-right"></i></a> }</div>
+        <a class="btn btn-primary" asp-action="Create">Add a habit</a></div></div>
+<section class="panel">@if (Model.Active.Count == 0) { <div class="empty"><i class="bi bi-arrow-repeat big"></i>
+        <h3>No active habit</h3>
+        <p>Start small: something that takes less than ten minutes, on days you choose.</p>
+        <a class="btn btn-primary" asp-action="Create">Add a habit</a></div> }
+    else { <partial name="_Grid" model="Model" /><p class="muted small mt-3 mb-0">Solid circle: planned day. Dashed circle: optional day.</p> }</section>
+@if (Model.Paused.Count > 0) { <section class="panel mt-3">
+    <h2 class="mb-2">Paused</h2>
+    <ul class="rows">@foreach (var h in Model.Paused) { <li>
+            <div class="body">
+                <a class="t" asp-action="Details" asp-route-id="@h.Id">@h.Name</a>
+                <div class="meta">@h.FrequencyText</div></div>
+            <form asp-action="Pause" asp-route-id="@h.Id" method="post" data-async>
+                <button class="btn btn-soft btn-sm" name="paused" value="false">Resume</button></form></li> }</ul></section> }

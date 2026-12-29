@@ -1,0 +1,32 @@
+@model ChatRow
+@{ var p = Model.Proposal!; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); }
+<section class="panel proposal"><form asp-action="Accept" asp-route-id="@Model.Id" method="post"><h2 class="mb-3">@(p.GoalId == null ? "Proposed plan" : $"Proposed steps for \"{p.Title}\"")</h2>
+    @if (p.GoalId != null) { <input type="hidden" name="Proposal.Title" value="@p.Title" />
+    <input type="hidden" name="Proposal.ExpectedResult" value="@p.ExpectedResult" />
+    <input type="hidden" name="Proposal.Category" value="@p.Category" />
+    <input type="hidden" name="Proposal.WeeklyHours" value="@($"{p.WeeklyHours:0.##}")" />
+    <input type="hidden" name="Proposal.StartDate" value="@Iso(p.StartDate)" />
+    <input type="hidden" name="Proposal.TargetDate" value="@Iso(p.TargetDate)" /> }
+    else { <field asp-for="Proposal!.Title" label="Goal" />
+    <field asp-for="Proposal!.ExpectedResult" rows="2" />
+    <div class="two">
+        <field asp-for="Proposal!.Category" />
+        <field asp-for="Proposal!.WeeklyHours" />
+        <field asp-for="Proposal!.StartDate" />
+        <field asp-for="Proposal!.TargetDate" /></div> }
+    @for (var i = 0; i < p.Milestones.Count; i++) { var m = p.Milestones[i]; var n = $"Proposal.Milestones[{i}]";
+        <fieldset><legend class="visually-hidden">Milestone @(i + 1)</legend>
+            <div class="task-edit">
+                <input class="form-check-input" type="checkbox" name="@(n).Include" value="true" checked aria-label="Keep the milestone @m.Title" />
+                <input class="form-control fw-semibold" name="@(n).Title" value="@m.Title" required minlength="2" maxlength="160" aria-label="Milestone" /><span class="small muted text-end">due</span>
+                <input class="form-control date" type="date" name="@(n).DueDate" value="@Iso(m.DueDate)" required aria-label="Milestone due date" /></div>
+            @for (var j = 0; j < m.Tasks.Count; j++) { var t = m.Tasks[j]; var k = $"{n}.Tasks[{j}]"; <div class="task-edit">
+                <input class="form-check-input" type="checkbox" name="@(k).Include" value="true" checked aria-label="Keep the task @t.Title" />
+                <input class="form-control" name="@(k).Title" value="@t.Title" required minlength="2" maxlength="160" aria-label="Task" />
+                <input class="form-control" type="number" name="@(k).Minutes" value="@t.Minutes" min="5" max="6000" required title="Estimated minutes" aria-label="Estimated minutes" />
+                <input class="form-control date" type="date" name="@(k).DueDate" value="@Iso(t.DueDate)" required aria-label="Task due date" /></div> }</fieldset> }
+    <p class="muted small">Numbers are minutes. Unticked lines are not created.</p>
+    <div class="actions">
+        <button class="btn btn-primary">Accept plan</button>
+        <button class="btn btn-line" form="reject-@Model.Id">Reject</button></div></form>
+    <form id="reject-@Model.Id" asp-action="Reject" asp-route-id="@Model.Id" method="post" data-async></form></section>

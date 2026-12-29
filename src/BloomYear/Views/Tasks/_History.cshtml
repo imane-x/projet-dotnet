@@ -1,0 +1,4 @@
+@model List<HistoryRow>
+@if (Model.Count == 0) { <p class="muted mb-0">Nothing recorded yet.</p> }
+<ul class="rows">@foreach (var h in Model) { <li>
+        <div class="body">@if (ViewData["ShowTitle"] is true) { if (h.TaskId != null) { <a class="t" asp-action="Details" asp-route-id="@h.TaskId">@h.Title</a> } else { <strong>@h.Title</strong> <span class="muted">(deleted)</span> } }<div class="meta"><span>@h.Action.Label()</span>@if (h.Action == TaskAction.Rescheduled) { <span>from @(h.OldDueDate is { } o ? Fmt.Day(o) : "no date") to @(h.NewDueDate is { } n ? Fmt.Day(n) : "no date")</span> }@if (h.Detail != null) { <span>@h.Detail</span> }</div></div><span class="muted small text-nowrap">@Fmt.DayYear(h.OccurredOn)</span></li> }</ul>

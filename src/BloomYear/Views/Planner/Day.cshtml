@@ -1,0 +1,23 @@
+@model WeekPlanVm
+@{ var date = (DateOnly)ViewBag.Date; var d = Model.Days.First(x => x.Date == date); ViewData["Title"] = "Day plan"; string Iso(DateOnly x) => x.ToString("yyyy-MM-dd");
+   IDictionary<string, string> Set(params (string, string)[] v) => v.ToDictionary(x => x.Item1, x => x.Item2);
+   var rows = d.Blocks.Select(b => (b.Start, b.End, Kind: "block", b.Title, b.Id, b.TaskId, b.IsDone)).Concat(d.Events.Where(e => !e.IsAllDay).Select(e => (e.Start, e.End, Kind: "event", e.Title, e.Id, TaskId: 0, IsDone: false))).Concat(d.Free.Select(f => (f.Start, f.End, Kind: "free", Title: "", Id: 0, TaskId: 0, IsDone: false))).OrderBy(r => r.Start).ToList(); }
+<div class="head">
+    <div>
+        <a class="small" asp-action="Index" asp-route-week="@Iso(Model.WeekStart)">Week</a>
+        <h1>@date.ToString("dddd d MMMM")</h1>@if (!d.IsPast) { <p>@Fmt.Minutes(d.PlannedMinutes) of work for @Fmt.Minutes(d.AvailableMinutes) available.</p> }</div>
+    <div class="pager">
+        <a class="icon-btn" asp-route-date="@Iso(date.AddDays(-1))" aria-label="Previous day"><i class="bi bi-chevron-left"></i></a>
+        <a class="btn btn-line btn-sm" asp-action="Day" asp-route-date="">Today</a>
+        <a class="icon-btn" asp-route-date="@Iso(date.AddDays(1))" aria-label="Next day"><i class="bi bi-chevron-right"></i></a></div></div>
+<div class="cols"><section class="panel"><h2 class="mb-2">Schedule</h2>
+    @foreach (var e in d.Events.Where(e => e.IsAllDay)) { <div class="slot event mb-2"><b>All day</b>@e.Title</div> }
+    @if (rows.Count == 0) { <p class="muted mb-0">Nothing planned, and no available time on this day.</p> }
+    <ul class="rows">@foreach (var r in rows) { <li><span class="num muted text-nowrap">@r.Start.ToString("HH:mm") to @r.End.ToString("HH:mm")</span>
+        @if (r.Kind == "free") { <div class="body muted">Free, @Fmt.Minutes((int)(r.End - r.Start).TotalMinutes)</div>if (Model.Unplanned.Count > 0) { <button type="button" class="btn btn-soft btn-sm" data-dialog="#add" data-set='@Json.Serialize(Set(("Date", Iso(date)), ("Start", r.Start.ToString("HH:mm")), ("Minutes", Math.Clamp((int)(r.End - r.Start).TotalMinutes, 5, 120).ToString())))'>Place a task</button> } }
+        else if (r.Kind == "event") { <div class="body">@r.Title <span class="tag plain">Event</span></div> }
+        else { <div class="body @(r.IsDone ? "text-decoration-line-through muted" : "")">
+            <a class="t" asp-controller="Tasks" asp-action="Details" asp-route-id="@r.TaskId">@r.Title</a></div>if (!r.IsDone) { <button type="button" class="btn btn-line btn-sm" data-dialog="#block" data-set='@Json.Serialize(Set(("action", Url.Action("MoveBlock", new { id = r.Id })!), ("#block-h", r.Title), ("Date", Iso(date)), ("Start", r.Start.ToString("HH:mm")), ("Minutes", ((int)(r.End - r.Start).TotalMinutes).ToString()), ("id", r.Id.ToString())))'>Move</button> } }</li> }</ul></section>
+    <section class="panel">
+        <h2 class="mb-2">Due, without a time slot</h2>@if (d.DueUnplanned.Count == 0) { <p class="muted mb-0">Nothing.</p> } else { <ul class="rows">@foreach (var t in d.DueUnplanned) { <partial name="_TaskLine" model="new TaskLine(t, Model.Today)" /> }</ul> }</section></div>
+<partial name="_Dialogs" model="Model.Unplanned" />

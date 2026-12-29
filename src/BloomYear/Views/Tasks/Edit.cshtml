@@ -1,0 +1,16 @@
+@model TaskForm
+@{ var isNew = ViewContext.RouteData.Values["id"] == null; ViewData["Title"] = isNew ? "Add a task" : "Edit task"; var goals = (List<Option>)ViewBag.Goals; var milestones = (List<Option>)ViewBag.Milestones; }
+<div class="narrow"><div class="head"><h1>@ViewData["Title"]</h1></div>
+<form method="post" class="panel"><div asp-validation-summary="ModelOnly"></div>
+    <field asp-for="Title" autofocus="@isNew" />
+    <div class="two"><field asp-for="DueDate" /><field asp-for="EstimatedMinutes" help="Sessions longer than 2 hours are split by the planner." /><field asp-for="Priority" /><field asp-for="Status" />
+        <div class="field">
+            <label class="form-label" asp-for="GoalId"></label> <span class="optional">optional</span>
+            <select class="form-select" asp-for="GoalId" data-goal-select><option value="">No goal</option>@foreach (var g in goals) { <option value="@g.Id">@g.Text</option> }</select><span class="field-error" asp-validation-for="GoalId"></span></div>
+        <div class="field">
+            <label class="form-label" asp-for="MilestoneId"></label> <span class="optional">optional</span>
+            <select class="form-select" asp-for="MilestoneId" data-milestone-select><option value="">No milestone</option>@foreach (var m in milestones) { <option value="@m.Id" data-goal="@m.ParentId">@m.Text</option> }</select><span class="field-error" asp-validation-for="MilestoneId"></span></div>
+        <field asp-for="Category" /><field asp-for="ActualMinutes" help="How long it really took." /></div>
+    <field asp-for="Description" rows="3" />
+    <div class="actions">
+        <button class="btn btn-primary">@(isNew ? "Add task" : "Save task")</button>@if (isNew) { <button class="btn btn-soft" name="another" value="true">Add and start another</button> }<a class="btn btn-line" asp-action="@(isNew ? "Index" : "Details")">Cancel</a></div></form></div>

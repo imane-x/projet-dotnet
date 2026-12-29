@@ -1,0 +1,35 @@
+@model SettingsVm
+@{ ViewData["Title"] = "Settings"; ViewData["NoOptional"] = true; var zones = TimeZoneInfo.GetSystemTimeZones().Select(z => new SelectListItem(z.DisplayName, z.Id)).ToList(); if (zones.All(z => z.Value != Model.Profile.TimeZoneId)) zones.Insert(0, new(Model.Profile.TimeZoneId, Model.Profile.TimeZoneId)); }
+<div class="head"><h1>Settings</h1></div>
+<div class="cols even">
+    <div class="stack">
+        <section class="panel">
+            <h2 class="mb-3">Profile</h2>
+            <form asp-action="Profile" method="post">
+                <field asp-for="Profile.DisplayName" autocomplete="name" />
+                <div class="field"><span class="form-label d-block">Email</span>@Model.Email</div>
+                <field asp-for="Profile.TimeZoneId" items="zones" help="Decides when a day starts and when reminders are sent." />
+                <field asp-for="Profile.Currency" items="@Money.Currencies.Select(c => new SelectListItem(c, c))" help="Changes how amounts are shown. They are not converted." />
+                <button class="btn btn-primary">Save profile</button></form></section>
+    <section class="panel"><h2 class="mb-2">Password</h2><a class="btn btn-line" asp-action="Password">Change password</a></section>
+    <section class="panel">
+        <h2 class="mb-2">Delete account</h2>
+        <p class="muted">Erases your account, goals, tasks, finances, reviews and everything else.</p>
+        <a class="btn btn-risk" asp-action="Delete">Delete my account</a></section></div>
+<section class="panel" id="notifications">
+    <h2 class="mb-3">Notifications</h2>
+    <form asp-action="Preferences" method="post">
+        <field asp-for="Preferences.TaskDue" />
+        <field asp-for="Preferences.TaskOverdue" />
+        <field asp-for="Preferences.Events" />
+        <field asp-for="Preferences.GoalDue" />
+        <field asp-for="Preferences.WeeklyReview" />
+        <field asp-for="Preferences.MonthlyReview" /><hr />
+    <div class="two">
+        <field asp-for="Preferences.TaskLeadDays" />
+        <field asp-for="Preferences.GoalLeadDays" />
+        <field asp-for="Preferences.DailyTime" help="Deadlines are announced from this time." />
+        <field asp-for="Preferences.ReviewTime" />
+        <field asp-for="Preferences.WeeklyReviewDay" /></div>
+    <field asp-for="Preferences.EmailEnabled" />
+    <button class="btn btn-primary mt-2">Save notification preferences</button></form></section></div>

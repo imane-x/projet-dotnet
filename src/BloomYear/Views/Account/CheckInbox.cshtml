@@ -1,0 +1,5 @@
+@inject BloomYear.Infrastructure.IMailer Mailer
+@{ ViewData["Title"] = "Check your inbox"; }
+<h1>Check your inbox</h1><p>If the address can receive it, a message with a link is on its way. It may take a minute, and can end up in the spam folder.</p>
+@if (Mailer is DevMailer) { <div class="demo"><strong>Development mode.</strong> No mail server is configured, so nothing was sent. <a asp-controller="DevMail" asp-action="Index">Read the message here</a></div> }
+<p><a asp-action="Login">Go to sign in</a></p>

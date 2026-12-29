@@ -1,0 +1,14 @@
+@model PeriodFacts
+<div class="figures mb-3">
+    <div>
+        <div class="v">@Model.Completed.Count</div>
+        <div class="k">tasks completed</div></div>
+    <div>
+        <div class="v">@Model.Postponed.Count</div>
+        <div class="k">tasks postponed</div></div>
+    <div>
+        <div class="v">@Fmt.Minutes(Model.MinutesDone)</div>
+        <div class="k">on completed tasks</div></div>
+    <div>
+        <div class="v">@(Model.Goals.Count == 0 ? "No goal" : $"{Model.GoalsProgress}%")</div>
+        <div class="k">average goal progress today</div></div></div>

@@ -1,0 +1,14 @@
+@{ ViewData["Title"] = "Delete account"; }
+<div class="narrow">
+    <div class="head">
+        <div>
+            <a class="small" asp-action="Index">Settings</a>
+            <h1>Delete your account</h1></div></div>
+    <form asp-action="Delete" method="post" class="panel" data-confirm="Everything will be erased now. This cannot be undone." data-confirm-button="Delete my account">
+        <p>All your records will be erased immediately. You may want to download <a asp-controller="Analytics" asp-action="Index">your reports</a> first.</p>
+        <div class="field">
+            <label class="form-label" for="password">Current password</label>
+            <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" required />@Html.ValidationMessage("password", new { @class = "field-error" })</div>
+        <div class="actions">
+            <button class="btn btn-risk">Delete my account</button>
+            <a class="btn btn-line" asp-action="Index">Keep my account</a></div></form></div>

@@ -1,0 +1,23 @@
+@model ReviewIndexVm
+@{ ViewData["Title"] = "Reviews"; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); }
+<div class="head">
+    <div>
+        <h1>Reviews</h1>
+        <p>Look back regularly: the facts are filled in, you add what they mean.</p></div>
+    <div class="actions">
+        <a class="btn @(Model.ThisWeekSaved ? "btn-line" : "btn-primary")" asp-action="Weekly">@(Model.ThisWeekSaved ? "Edit this week's review" : "Review this week")</a>
+        <a class="btn btn-line" asp-action="Monthly">@(Model.ThisMonthSaved ? "Edit this month's review" : "Review this month")</a></div></div>
+<div class="cols even">
+    <section class="panel">
+        <header>
+            <h2>Weekly</h2>
+            <a asp-action="Weekly" asp-route-week="@Iso(Model.Today.AddDays(-7))">Last week</a></header>@if (Model.Weekly.Count == 0) { <p class="muted mb-0">No weekly review saved yet.</p> }<ul class="rows">@foreach (var r in Model.Weekly) { <li>
+                <div class="body">
+                    <a class="t" asp-action="Weekly" asp-route-week="@Iso(r.WeekStart)">Week of @Fmt.DayYear(r.WeekStart)</a>
+                    <div class="meta"><span>@r.TasksCompleted completed</span><span>@r.TasksPostponed postponed</span><span>goals at @r.GoalsProgress%</span></div>@if (r.Excerpt != null) { <div class="small mt-1">@r.Excerpt</div> }</div></li> }</ul></section>
+    <section class="panel">
+        <header>
+            <h2>Monthly</h2>
+            <a asp-action="Monthly" asp-route-month="@Iso(Model.Today.MonthStart().AddMonths(-1))">Last month</a></header>@if (Model.Monthly.Count == 0) { <p class="muted mb-0">No monthly review saved yet.</p> }<ul class="rows">@foreach (var r in Model.Monthly) { var d = new DateOnly(r.Year, r.Month, 1); <li>
+                <div class="body">
+                    <a class="t" asp-action="Monthly" asp-route-month="@Iso(d)">@d.ToString("MMMM yyyy")</a>@if (r.Excerpt != null) { <div class="small mt-1">@r.Excerpt</div> }</div></li> }</ul></section></div>

@@ -1,0 +1,39 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Csrf
+@{ var here = ViewContext.RouteData.Values["controller"]?.ToString(); }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <meta name="csrf" content="@Csrf.GetAndStoreTokens(Context).RequestToken" />
+    <title>@ViewData["Title"] - BloomYear</title>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="bar">
+        <button type="button" class="icon-btn" data-dialog="#menu" aria-label="Open menu"><i class="bi bi-list"></i></button>
+        <a class="brand" asp-controller="Dashboard" asp-action="Index"><partial name="_Mark" />BloomYear</a>
+        <a class="icon-btn" asp-controller="Notifications" asp-action="Index" aria-label="Notifications"><i class="bi bi-bell"></i><vc:unread /></a>
+    </div>
+    <dialog id="menu" aria-label="Menu"><partial name="_Menu" /></dialog>
+    <div class="shell">
+        <partial name="_Menu" />
+        <main id="main" class="main" tabindex="-1">
+            @if (Me.IsDemo)
+            {
+                <div class="demo"><strong>Demonstration account.</strong> Everything you see here is sample data, not the records of a real person.</div>
+            }
+            @RenderBody()
+            <partial name="_Flash" />
+        </main>
+    </div>
+    <nav class="tabbar" aria-label="Shortcuts">
+        @foreach (var (c, text, icon) in new[] { ("Dashboard", "Today", "sun"), ("Tasks", "Tasks", "check2-circle"), ("Planner", "Planner", "calendar-week"), ("Habits", "Habits", "arrow-repeat"), ("Goals", "Goals", "bullseye") })
+        {
+            <a class="@(here == c ? "on" : "")" asp-controller="@c" asp-action="Index"><i class="bi bi-@icon" aria-hidden="true"></i>@text</a>
+        }
+    </nav>
+    <partial name="_Confirm" />
+    <partial name="_Scripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,15 @@
+@model GoalForm
+@{ var isNew = ViewContext.RouteData.Values["id"] == null; ViewData["Title"] = isNew ? "Create a goal" : "Edit goal"; }
+<div class="narrow"><div class="head"><div><h1>@ViewData["Title"]</h1>@if (isNew) { <p>Not sure how to word it? <a asp-controller="Assistant" asp-action="Index">The assistant</a> can ask you the right questions.</p> }</div></div>
+<form method="post" class="panel"><div asp-validation-summary="ModelOnly"></div>
+    <field asp-for="Title" placeholder="Learn Java" autofocus="@isNew" />
+    <field asp-for="ExpectedResult" label="Measurable result" help="How will you know that it is reached?" placeholder="Publish one complete application" />
+    <field asp-for="Description" rows="3" />
+    <div class="two"><field asp-for="Category" /><field asp-for="Priority" /><field asp-for="StartDate" /><field asp-for="TargetDate" /><field asp-for="WeeklyHours" help="The time you intend to give it." />
+    <div class="field">
+        <label class="form-label" asp-for="ProgressMode"></label>
+        <select class="form-select" asp-for="ProgressMode" data-switch>@foreach (var p in Enum.GetValues<ProgressMode>()) { <option value="@p">@p.Label()</option> }</select>
+        <div class="form-text">Steps: completed tasks and milestones divided by all of them.</div></div></div>
+    <div class="three" data-show="ProgressMode=Measured"><field asp-for="CurrentValue" /><field asp-for="TargetValue" /><field asp-for="Unit" placeholder="pages, km, EUR" /></div>
+    <field asp-for="IsDraft" help="A draft does not appear on the dashboard." />
+    <div class="actions mt-3"><button class="btn btn-primary">@(isNew ? "Create goal" : "Save goal")</button><a class="btn btn-line" asp-action="@(isNew ? "Index" : "Details")">Cancel</a></div></form></div>

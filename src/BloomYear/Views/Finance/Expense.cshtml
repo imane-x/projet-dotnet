@@ -1,0 +1,16 @@
+@model ExpenseForm
+@{ var isNew = ViewContext.RouteData.Values["id"] == null; ViewData["Title"] = isNew ? "Add an expense" : "Edit expense"; var items = ((List<Option>)ViewBag.Categories).Select(c => new SelectListItem(c.Text, c.Id.ToString())); }
+<div class="narrow">
+    <div class="head">
+        <h1>@ViewData["Title"]</h1></div>
+    <form method="post" class="panel">
+        <div asp-validation-summary="ModelOnly"></div>
+        <field asp-for="Label" label="What was it for?" autofocus="@isNew" />
+        <field asp-for="ExpenseCategoryId" items="items" />
+        <div class="two">
+            <field asp-for="Amount" label="Amount (@Me.Currency)" />
+            <field asp-for="Date" /></div>
+        <field asp-for="Note" />
+        <div class="actions">
+            <button class="btn btn-primary">Save expense</button>
+            <a class="btn btn-line" asp-action="Index" asp-route-id="">Cancel</a></div></form></div>

@@ -1,0 +1,32 @@
+@model List<TaskRow>
+<dialog id="add" aria-labelledby="add-h">
+    <h2 id="add-h">Place a task</h2>
+    <form asp-action="AddBlock" method="post" data-async>
+        <div class="field">
+            <label class="form-label" for="add-task">Task</label>
+            <select id="add-task" class="form-select" name="TaskId">@foreach (var t in Model) { <option value="@t.Id">@t.Title</option> }</select></div>
+        <partial name="_SlotFields" model="@("add")" />
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Add slot</button></div></form></dialog>
+<dialog id="block" aria-labelledby="block-h">
+    <h2 id="block-h"></h2>
+    <form method="post" data-async>@Html.AntiForgeryToken()<partial name="_SlotFields" model="@("block")" />
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Move slot</button></div></form>
+    <form asp-action="RemoveBlock" method="post" data-async class="mt-2">
+        <input type="hidden" name="id" />
+        <button class="btn btn-risk btn-sm">Remove this slot</button></form></dialog>
+<dialog id="adjust" aria-labelledby="adjust-h">
+    <h2 id="adjust-h"></h2>
+    <form method="post" data-async>@Html.AntiForgeryToken()<div class="two">
+            <div class="field">
+                <label class="form-label" for="ad-s">Start</label>
+                <input id="ad-s" class="form-control" type="datetime-local" name="start" required /></div>
+            <div class="field">
+                <label class="form-label" for="ad-m">Minutes</label>
+                <input id="ad-m" class="form-control" type="number" name="minutes" min="5" max="720" required /></div></div>
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Accept with this time</button></div></form></dialog>

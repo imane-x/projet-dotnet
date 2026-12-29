@@ -1,0 +1,10 @@
+@model RegisterForm
+@{ ViewData["Title"] = "Create an account"; ViewData["NoOptional"] = true; }
+<h1>Create an account</h1><p class="muted">Already registered? <a asp-action="Login">Sign in</a></p>
+<form asp-action="Register" method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+    <field asp-for="DisplayName" autocomplete="name" autofocus="true" /><field asp-for="Email" type="email" autocomplete="email" help="We send a confirmation link to this address." />
+    <field asp-for="Password" type="password" autocomplete="new-password" help="At least 10 characters, with an upper-case letter, a lower-case letter and a digit." />
+    <field asp-for="Confirm" type="password" autocomplete="new-password" />
+    <input type="hidden" name="TimeZoneId" /><button class="btn btn-primary w-100">Create an account</button>
+</form>

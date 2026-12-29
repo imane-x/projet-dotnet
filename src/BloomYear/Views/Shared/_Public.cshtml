@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><partial name="_Head" /><title>@ViewData["Title"]</title><meta name="description" content="BloomYear is a personal planner that compares what you plan with the time you really have." /></head>
+<body class="public">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap topnav">
+        <a class="brand" href="~/"><partial name="_Mark" />BloomYear</a>
+        <nav class="links" aria-label="Page"><a href="~/#try">Reality Check</a><a href="~/#features">What it does</a><a href="~/#how">How it works</a></nav>
+        <div class="actions">
+            @if (User.Identity?.IsAuthenticated == true) { <a class="btn btn-primary" asp-controller="Dashboard" asp-action="Index">Open BloomYear</a> }
+            else { <a class="btn btn-line" asp-controller="Account" asp-action="Login">Sign in</a><a class="btn btn-primary hide-sm" asp-controller="Account" asp-action="Register">Create an account</a> }
+        </div>
+    </header>
+    <main id="main">@RenderBody()</main>
+    <footer><div class="wrap"><span>BloomYear. Your Year. Your Growth. Your Life.</span><span><a asp-controller="Home" asp-action="Privacy">Privacy</a></span></div></footer>
+    <partial name="_Scripts" />
+</body>
+</html>

@@ -1,0 +1,23 @@
+@model AvailabilityForm
+@{ ViewData["Title"] = "Weekly availability"; var i = 0; DayOfWeek[] days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday]; }
+<div class="narrow">
+    <div class="head">
+        <div>
+            <a class="small" asp-action="Index">Planner</a>
+            <h1>Weekly availability</h1>
+            <p>The hours of a normal week that you can give to your tasks. Leave out work, classes, meals and rest. Events in your calendar are deducted automatically.</p></div></div>
+<form asp-action="Availability" method="post" class="panel"><div asp-validation-summary="All"></div>
+    @foreach (var day in days) { <div class="d-flex flex-wrap gap-2 py-2 border-bottom"><strong style="width:110px" class="pt-1">@day</strong>
+        <div class="flex-grow-1 stack gap-2" data-windows="@day">@foreach (var r in Model.Rows.Where(r => r.Day == day)) { <div class="inline" data-row>
+                <input type="hidden" data-field="Day" data-day name="Rows[@i].Day" value="@day" />
+                <input class="form-control" type="time" data-field="Start" name="Rows[@i].Start" value="@r.Start?.ToString("HH:mm")" aria-label="@day start" required /><span>to</span>
+                <input class="form-control" type="time" data-field="End" name="Rows[@i].End" value="@r.End?.ToString("HH:mm")" aria-label="@day end" required />
+                <button type="button" class="icon-btn risk" data-remove-row aria-label="Remove"><i class="bi bi-x-lg"></i></button></div> i++; }</div>
+        <button type="button" class="btn btn-line btn-sm align-self-start" data-add-window="@day" aria-label="Add hours on @day">Add hours</button></div> }
+    <div class="actions mt-3"><button class="btn btn-primary">Save availability</button><a class="btn btn-line" asp-action="Index">Cancel</a></div></form></div>
+<template id="window-template">
+<div class="inline" data-row>
+    <input type="hidden" data-field="Day" data-day />
+    <input class="form-control" type="time" data-field="Start" value="18:00" aria-label="Start" required /><span>to</span>
+    <input class="form-control" type="time" data-field="End" value="20:00" aria-label="End" required />
+    <button type="button" class="icon-btn risk" data-remove-row aria-label="Remove"><i class="bi bi-x-lg"></i></button></div></template>

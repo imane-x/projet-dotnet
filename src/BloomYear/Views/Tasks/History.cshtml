@@ -1,0 +1,6 @@
+@model List<HistoryRow>
+@{ ViewData["Title"] = "Task history"; ViewData["ShowTitle"] = true; var filter = (TaskAction?)ViewBag.Filter; }
+<div class="head"><div><a class="small" asp-action="Index">Tasks</a><h1>Task history</h1><p>The last 100 changes, including tasks deleted since.</p></div></div>
+<nav class="tabs mb-3" aria-label="Kind of change">
+    <a class="@(filter == null ? "on" : "")" asp-action="History">All</a>@foreach (var a in new[] { TaskAction.Completed, TaskAction.Rescheduled, TaskAction.Reopened, TaskAction.Created }) { <a class="@(filter == a ? "on" : "")" asp-action="History" asp-route-filter="@a">@a.Label()</a> }</nav>
+<section class="panel"><partial name="_History" model="Model" /></section>

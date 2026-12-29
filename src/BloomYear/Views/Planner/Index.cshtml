@@ -1,0 +1,65 @@
+@model WeekPlanVm
+@{
+    var w = Model; ViewData["Title"] = "Planner"; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); var ended = w.WeekStart.AddDays(6) < w.Today; var over = w.DemandMinutes > w.AvailableMinutes;
+    var firstDay = w.WeekStart > w.Today ? w.WeekStart : w.Today;
+    IDictionary<string, string> Set(params (string, string)[] v) => v.ToDictionary(x => x.Item1, x => x.Item2);
+}
+<div class="head">
+    <div>
+        <h1>Planner</h1>
+        <p>@Fmt.Day(w.WeekStart) to @Fmt.DayYear(w.WeekStart.AddDays(6))</p></div>
+    <div class="actions">
+        <div class="pager">
+            <a class="icon-btn" asp-route-week="@Iso(w.WeekStart.AddDays(-7))" aria-label="Previous week"><i class="bi bi-chevron-left"></i></a>
+            <a class="btn btn-line btn-sm" asp-action="Index" asp-route-week="">This week</a>
+            <a class="icon-btn" asp-route-week="@Iso(w.WeekStart.AddDays(7))" aria-label="Next week"><i class="bi bi-chevron-right"></i></a></div>
+        <a class="btn btn-line" asp-action="Availability">Availability</a>
+    @if (!ended && w.HasAvailability) { <form asp-action="Suggest" method="post" data-async>
+        <input type="hidden" name="week" value="@Iso(w.WeekStart)" />
+        <button class="btn btn-primary">Propose a schedule</button></form> }</div></div>
+@if (!w.HasAvailability) { <div class="panel empty mb-3"><i class="bi bi-clock big"></i>
+    <h3>When are you free?</h3>
+    <p>Enter the hours you can give to your tasks. The planner uses them to propose time slots and to warn you about overloaded days.</p>
+    <a class="btn btn-primary" asp-action="Availability">Set availability</a></div> }
+else if (!ended) { <div class="panel mb-3 d-flex flex-wrap gap-2 justify-content-between align-items-center"><span>@(w.WeekStart <= w.Today ? "Rest of this week" : "That week"): <strong>@Fmt.Minutes(w.DemandMinutes)</strong> of work for <strong>@Fmt.Minutes(w.AvailableMinutes)</strong> available. @if (over) { <span class="tag late">Overloaded by @Fmt.Minutes(w.DemandMinutes - w.AvailableMinutes)</span> }</span>
+    <a class="btn btn-sm @(over ? "btn-primary" : "btn-soft")" asp-action="RealityCheck" asp-route-week="@Iso(w.WeekStart)">Open Reality Check</a></div> }
+@if (w.Suggestions.Count > 0) {
+    <section class="panel mb-3">
+        <header>
+            <h2>@Fmt.Plural(w.Suggestions.Count, "proposed slot")</h2>
+            <div class="actions">
+                <form asp-action="AcceptAll" method="post" data-async>
+                    <input type="hidden" name="week" value="@Iso(w.WeekStart)" />
+                    <button class="btn btn-primary btn-sm">Accept all</button></form>
+                <form asp-action="RejectAll" method="post" data-async>
+                    <input type="hidden" name="week" value="@Iso(w.WeekStart)" />
+                    <button class="btn btn-line btn-sm">Reject all</button></form></div></header>
+        <p class="muted small mb-1">These are proposals. Your schedule changes only when you accept.</p>
+        <ul class="rows">@foreach (var s in w.Suggestions) { <li class="flex-wrap">
+                <div class="body" style="min-width:210px">
+                    <a class="t" asp-controller="Tasks" asp-action="Details" asp-route-id="@s.TaskId">@s.Title</a>
+                    <div class="meta"><strong class="num">@s.Start.ToString("ddd d MMM, HH:mm") to @s.End.ToString("HH:mm")</strong><span>@s.Reason</span>@if (s.NewDueDate != null) { <span class="tag late">After the deadline</span> }</div></div>
+            <div class="actions">
+                <form asp-action="Accept" asp-route-id="@s.Id" method="post" data-async>
+                    <button class="btn btn-soft btn-sm">Accept</button></form>
+                <button type="button" class="btn btn-line btn-sm" data-dialog="#adjust" data-set='@Json.Serialize(Set(("action", Url.Action("Accept", new { id = s.Id })!), ("#adjust-h", s.Title), ("start", s.Start.ToString("yyyy-MM-ddTHH:mm")), ("minutes", ((int)(s.End - s.Start).TotalMinutes).ToString())))'>Adjust</button>
+                <form asp-action="Reject" asp-route-id="@s.Id" method="post" data-async>
+                    <button class="btn btn-line btn-sm">Reject</button></form></div></li> }</ul></section> }
+<div class="week">@foreach (var d in w.Days) {
+    <section class="day @(d.Date == w.Today ? "today" : "") @(d.IsPast ? "past" : "")">
+        <header>
+            <a asp-action="Day" asp-route-date="@Iso(d.Date)">@d.Date.ToString("ddd d")</a>@if (!d.IsPast && d.IsOverloaded) { <span class="tag late" title="@Fmt.Minutes(d.PlannedMinutes) planned, @Fmt.Minutes(d.AvailableMinutes) available">Overloaded</span> }</header>
+        @if (!d.IsPast) { <div class="load">@Fmt.Minutes(d.PlannedMinutes) of @Fmt.Minutes(d.AvailableMinutes)</div>
+        <div class="meter @(d.IsOverloaded ? "over" : "")"><span style="width:@(d.AvailableMinutes == 0 ? (d.PlannedMinutes > 0 ? 100 : 0) : Math.Min(100, 100 * d.PlannedMinutes / d.AvailableMinutes))%"></span></div> }
+        @foreach (var e in d.Events) { <a class="slot event text-decoration-none" asp-controller="Calendar" asp-action="Index" asp-route-date="@Iso(d.Date)"><b>@(e.IsAllDay ? "All day" : $"{e.Start:HH:mm} to {e.End:HH:mm}")</b>@e.Title</a> }
+        @foreach (var b in d.Blocks) { if (b.IsDone || d.IsPast) { <a class="slot text-decoration-none @(b.IsDone ? "done" : "")" asp-controller="Tasks" asp-action="Details" asp-route-id="@b.TaskId"><b>@b.Start.ToString("HH:mm") to @b.End.ToString("HH:mm")</b>@b.Title</a> } else { <button type="button" class="slot" data-dialog="#block" data-set='@Json.Serialize(Set(("action", Url.Action("MoveBlock", new { id = b.Id })!), ("#block-h", b.Title), ("Date", Iso(d.Date)), ("Start", b.Start.ToString("HH:mm")), ("Minutes", ((int)(b.End - b.Start).TotalMinutes).ToString()), ("id", b.Id.ToString())))'><b>@b.Start.ToString("HH:mm") to @b.End.ToString("HH:mm")</b>@b.Title</button> } }
+        @foreach (var t in d.DueUnplanned) { <button type="button" class="slot due" data-dialog="#add" data-set='@Json.Serialize(Set(("TaskId", t.Id.ToString()), ("Date", Iso(d.Date)), ("Start", d.Free.Count > 0 ? d.Free[0].Start.ToString("HH:mm") : "18:00"), ("Minutes", Math.Clamp(w.UnplannedMinutes.GetValueOrDefault(t.Id, 30), 5, 120).ToString())))'><b>@(t.DueDate < d.Date ? "Overdue" : "Due"), no slot yet</b>@t.Title</button> }
+        @if (d.Events.Count + d.Blocks.Count + d.DueUnplanned.Count == 0) { <span class="muted small">Nothing planned</span> }</section> }</div>
+@if (w.Unplanned.Count > 0 && !ended) { <section class="panel mt-3">
+    <header>
+        <h2>Tasks without enough time slots</h2></header>
+    <ul class="rows">@foreach (var t in w.Unplanned.Take(20)) { <li>
+            <div class="body">
+                <a class="t" asp-controller="Tasks" asp-action="Details" asp-route-id="@t.Id">@t.Title</a>
+                <div class="meta"><span class="@(t.DueDate < w.Today ? "late" : "")">@(t.DueDate is { } due ? "Due " + (due <= w.Today.AddDays(1) ? Fmt.Relative(due, w.Today).ToLower() : Fmt.Relative(due, w.Today)) : "No date")</span><span>@Fmt.Minutes(w.UnplannedMinutes[t.Id]) to place</span></div></div>@if (t.Priority >= Priority.High) { <span class="tag @t.Priority">@t.Priority</span> }<button type="button" class="btn btn-soft btn-sm" data-dialog="#add" data-set='@Json.Serialize(Set(("TaskId", t.Id.ToString()), ("Date", Iso(firstDay)), ("Start", "18:00"), ("Minutes", Math.Clamp(w.UnplannedMinutes[t.Id], 5, 120).ToString())))'>Place</button></li> }</ul></section> }
+<partial name="_Dialogs" model="w.Unplanned" />

@@ -1,0 +1,22 @@
+@model WeeklyReviewVm
+@{ var f = Model.Facts; ViewData["Title"] = "Weekly review"; ViewData["NoOptional"] = true; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); }
+<div class="head">
+    <div>
+        <a class="small" asp-action="Index">Reviews</a>
+        <h1>Weekly review</h1>
+        <p>@Fmt.Day(f.From) to @Fmt.DayYear(f.To)</p></div>
+    <div class="actions">
+        <div class="pager">
+            <a class="icon-btn" asp-route-week="@Iso(f.From.AddDays(-7))" aria-label="Previous week"><i class="bi bi-chevron-left"></i></a>@if (f.From.AddDays(7) <= Model.Today) { <a class="icon-btn" asp-route-week="@Iso(f.From.AddDays(7))" aria-label="Next week"><i class="bi bi-chevron-right"></i></a> }</div>@if (Model.IsSaved) { <form asp-action="DeleteWeekly" method="post" data-confirm="Delete this review? Your tasks are not affected.">
+            <input type="hidden" name="week" value="@Iso(f.From)" />
+            <button class="btn btn-risk btn-sm">Delete</button></form> }</div></div>
+<partial name="_Facts" model="f" />
+<div class="cols">
+    <form asp-action="Weekly" asp-route-week="" method="post" class="panel">
+        <input type="hidden" name="week" value="@Iso(f.From)" />@if (Model.PreviousPriorities != null) { <div class="slot mb-3"><b>Last week you chose</b>@Model.PreviousPriorities</div> }
+    <field asp-for="Form.Achievements" rows="4" label="Achievements" help="What went well? What are you glad to have finished?" />
+    <field asp-for="Form.Difficulties" rows="4" help="What slowed you down?" />
+    <field asp-for="Form.NextPriorities" rows="4" help="Three at most is easier to keep." />
+    <button class="btn btn-primary">Save review</button></form>
+    <div class="stack">
+    <partial name="_Lists" model="f" /></div></div>

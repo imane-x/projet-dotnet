@@ -1,0 +1,20 @@
+@model TaskLine
+@{ var t = Model.Task; var late = !t.IsDone && t.DueDate < Model.Today; }
+<li class="@(t.IsDone ? "done" : "")">
+    <form asp-controller="Tasks" asp-action="Status" asp-route-id="@t.Id" method="post" data-async>
+        <button id="t-@t.Id" name="status" value="@(t.IsDone ? "ToDo" : "Completed")" class="check @(t.IsDone ? "on" : "")" aria-label="@(t.IsDone ? $"Reopen {t.Title}" : $"Complete {t.Title}")"><i class="bi bi-check"></i></button>
+    </form>
+    <div class="body">
+        <a class="t" asp-controller="Tasks" asp-action="Details" asp-route-id="@t.Id">@t.Title</a>
+        <div class="meta">
+            @if (t.IsDone && t.CompletedOn is { } c) { <span>Completed @Fmt.Relative(c, Model.Today).ToLower()</span> }
+            else if (t.DueDate is { } d) { <span class="@(late ? "late" : "")">@(late ? "Overdue, was due " + Fmt.Day(d) : Fmt.Relative(d, Model.Today))</span> }
+            else { <span>No date</span> }
+            <span>@Fmt.Minutes(t.EstimatedMinutes)</span>
+            @if (Model.ShowGoal && t.GoalTitle != null) { <a class="muted" asp-controller="Goals" asp-action="Details" asp-route-id="@t.GoalId">@t.GoalTitle</a> }
+            @if (t.Status is TaskState.InProgress or TaskState.Postponed) { <span class="tag plain">@t.Status.Label()</span> }
+        </div>
+    </div>
+    @if (!t.IsDone && t.Priority >= Priority.High) { <span class="tag @t.Priority">@t.Priority</span> }
+    <a class="icon-btn hide-sm" asp-controller="Tasks" asp-action="Edit" asp-route-id="@t.Id" aria-label="Edit @t.Title"><i class="bi bi-pencil"></i></a>
+</li>

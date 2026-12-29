@@ -1,0 +1,7 @@
+@model DateOnly?
+<form asp-controller="Tasks" asp-action="Quick" method="post" class="inline" data-async>
+    <input id="quick-title" class="form-control grow" name="title" required minlength="2" maxlength="160" placeholder="Add a task" aria-label="Task title" />
+    <input class="form-control" type="date" name="dueDate" value="@Model?.ToString("yyyy-MM-dd")" aria-label="Due date" />
+    <select class="form-select" name="minutes" aria-label="Estimated time">@foreach (var m in new[] { 15, 30, 45, 60, 90, 120 }) { <option value="@m" selected="@(m == 30)">@Fmt.Minutes(m)</option> }</select>
+    <button class="btn btn-primary">Add</button>
+</form>

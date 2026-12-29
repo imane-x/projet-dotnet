@@ -1,0 +1,4 @@
+@model EmailForm
+@{ ViewData["Title"] = "Confirm your address"; }
+<h1>Confirm your address</h1><p class="muted">We will send you a new confirmation link.</p>
+<form asp-action="ResendConfirmation" method="post"><field asp-for="Email" type="email" autocomplete="email" autofocus="true" /><button class="btn btn-primary w-100">Send the link</button></form>

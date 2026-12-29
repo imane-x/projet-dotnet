@@ -1,0 +1,70 @@
+@model GoalDetailsVm
+@{
+    var g = Model.Goal; var c = Model.Card; ViewData["Title"] = g.Title; var measured = g.ProgressMode == ProgressMode.Measured;
+    string Iso(DateOnly? d) => d?.ToString("yyyy-MM-dd") ?? "";
+    string Verb(GoalStatus s) => s switch { GoalStatus.Active => c.Status == GoalStatus.Draft ? "Start" : "Reactivate", GoalStatus.Paused => "Pause", GoalStatus.Completed => "Mark as completed", GoalStatus.Abandoned => "Abandon", GoalStatus.Archived => "Archive", _ => s.Label() };
+}
+<div class="head">
+    <div>
+        <a class="small" asp-action="Index">Goals</a>
+        <h1>@g.Title</h1>
+        <div class="d-flex flex-wrap gap-2 mt-2"><span class="tag">@c.Status.Label()</span><span class="tag plain">@g.Category.Label()</span><span class="tag @g.Priority">@g.Priority priority</span></div></div>
+    <div class="actions">
+        @foreach (var s in Model.NextStatuses) { <form asp-action="Status" asp-route-id="@c.Id" method="post" data-async>
+            <button class="btn btn-sm @(s == GoalStatus.Completed ? "btn-soft" : "btn-line")" name="status" value="@s">@Verb(s)</button></form> }
+        <a class="btn btn-line btn-sm" asp-action="Edit" asp-route-id="@c.Id">Edit</a><button type="button" class="btn btn-risk btn-sm" data-dialog="#delete-goal">Delete</button></div></div>
+<div class="cols"><div class="stack">
+    <section class="panel">
+        <header>
+            <h2>Milestones</h2>
+            <button type="button" class="btn btn-soft btn-sm" data-dialog="#milestone" data-set='@Json.Serialize(new Dictionary<string, string> { ["action"] = Url.Action("AddMilestone", new { id = c.Id })!, ["Title"] = "", ["DueDate"] = "", ["#milestone-h"] = "Add a milestone" })'>Add a milestone</button></header>
+        @if (Model.Milestones.Count == 0) { <div class="empty">
+            <p>Milestones divide a large goal into parts you can finish.</p>
+            <form asp-controller="Assistant" asp-action="Send" method="post">
+                <input type="hidden" name="text" value="Break down @g.Title" />
+                <button class="btn btn-line btn-sm">Ask the assistant for steps</button></form></div> }
+        <ol class="timeline">@foreach (var m in Model.Milestones) {
+            <li class="@(m.IsDone ? "done" : "")">
+                <div class="d-flex gap-2 align-items-start">
+                    <div class="flex-grow-1">
+                        <h3>@m.Title</h3>
+                        <div class="small @(!m.IsDone && m.DueDate < Model.Today ? "text-danger" : "muted")">@(m.DueDate is { } d ? (m.IsDone ? "Done, planned for " : "Due ") + Fmt.DayYear(d) : m.IsDone ? "Done" : "No date")@(m.Tasks.Count > 0 ? $", {m.Tasks.Count(t => t.IsDone)} of {Fmt.Plural(m.Tasks.Count, "task")}" : "")</div></div>
+                @if (m.Tasks.Count == 0) { <form asp-action="ToggleMilestone" asp-route-id="@m.Id" method="post" data-async><button class="btn btn-line btn-sm">@(m.IsDone ? "Reopen" : "Done")</button></form> }
+                <a class="icon-btn" asp-controller="Tasks" asp-action="Create" asp-route-goalId="@c.Id" asp-route-milestoneId="@m.Id" asp-route-id="" aria-label="Add a task to @m.Title"><i class="bi bi-plus-lg"></i></a>
+                <button type="button" class="icon-btn" aria-label="Edit @m.Title" data-dialog="#milestone" data-set='@Json.Serialize(new Dictionary<string, string> { ["action"] = Url.Action("EditMilestone", new { id = m.Id })!, ["Title"] = m.Title, ["DueDate"] = Iso(m.DueDate), ["#milestone-h"] = "Edit milestone" })'><i class="bi bi-pencil"></i></button>
+                <form asp-action="DeleteMilestone" asp-route-id="@m.Id" method="post" data-async data-confirm="Delete the milestone &quot;@m.Title&quot;? Its tasks stay in the goal.">
+                    <button class="icon-btn risk" aria-label="Delete @m.Title"><i class="bi bi-trash"></i></button></form></div>
+                @if (m.Tasks.Count > 0) { <ul class="rows">@foreach (var t in m.Tasks) { <partial name="_TaskLine" model="new TaskLine(t, Model.Today, false)" /> }</ul> }</li> }</ol></section>
+    <section class="panel">
+        <header>
+            <h2>@(Model.Milestones.Count > 0 ? "Other tasks" : "Tasks")</h2>
+            <a class="btn btn-soft btn-sm" asp-controller="Tasks" asp-action="Create" asp-route-goalId="@c.Id" asp-route-id="">Add a task</a></header>
+        @if (Model.LooseTasks.Count == 0) { <p class="muted mb-0">No task outside the milestones.</p> } else { <ul class="rows">@foreach (var t in Model.LooseTasks) { <partial name="_TaskLine" model="new TaskLine(t, Model.Today, false)" /> }</ul> }</section></div>
+<div class="stack"><section class="panel"><header><h2>Progress</h2><strong class="num">@c.Progress%</strong></header><div class="meter"><span style="width:@c.Progress%"></span></div>
+        <p class="muted small mt-2 @(measured ? "" : "mb-0")">@(c.Status == GoalStatus.Completed ? "Marked as completed." : measured ? $"{g.CurrentValue ?? 0:0.##} of {g.TargetValue:0.##} {g.Unit}" : c.TotalSteps == 0 ? "Add milestones or tasks: progress is the share you have completed." : $"{c.DoneSteps} of {Fmt.Plural(c.TotalSteps, "step")} completed. A step is a task, or a milestone without tasks.")</p>
+        @if (measured) { <form class="inline" asp-action="Value" asp-route-id="@c.Id" method="post" data-async>
+            <input class="form-control grow" type="number" step="0.01" min="0" name="value" value="@($"{g.CurrentValue ?? 0:0.##}")" aria-label="Current number" required />
+            <button class="btn btn-soft">Update</button></form> }</section>
+    <section class="panel">
+        <h2 class="mb-2">About this goal</h2>
+        <dl class="mb-0"><dt>Measurable result</dt><dd>@(g.ExpectedResult ?? "Not defined yet")</dd><dt>Period</dt><dd>@Fmt.DayYear(g.StartDate) to @Fmt.DayYear(g.TargetDate)@if (c.IsLate) { <span class="tag late">Target passed</span> }</dd><dt>Time</dt><dd class="@(string.IsNullOrWhiteSpace(g.Description) ? "mb-0" : "")">@g.WeeklyHours.ToString("0.##") h per week intended, @Fmt.Minutes(Model.PlannedMinutes) of estimated work left</dd>@if (!string.IsNullOrWhiteSpace(g.Description)) { <dt>Description</dt><dd class="mb-0" style="white-space:pre-line">@g.Description</dd> }</dl></section></div></div>
+<dialog id="milestone" aria-labelledby="milestone-h">
+    <h2 id="milestone-h">Add a milestone</h2>
+    <form method="post" action="@Url.Action("AddMilestone", new { id = c.Id })" data-async>@Html.AntiForgeryToken()<div class="field">
+            <label class="form-label" for="ms-title">Title</label>
+            <input id="ms-title" class="form-control" name="Title" required minlength="2" maxlength="160" /></div>
+        <div class="field">
+            <label class="form-label" for="ms-due">Due date <span class="optional">optional</span></label>
+            <input id="ms-due" class="form-control" type="date" name="DueDate" /></div>
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Save milestone</button></div></form></dialog>
+<dialog id="delete-goal" aria-labelledby="delete-h">
+    <h2 id="delete-h">Delete this goal?</h2>
+    <p>"@g.Title" and its milestones will be deleted. This cannot be undone.</p>
+    <form asp-action="Delete" asp-route-id="@c.Id" method="post">
+        <label class="form-check">
+        <input class="form-check-input" type="checkbox" name="withTasks" value="true" /> Also delete its @Fmt.Plural(c.TotalSteps == 0 ? 0 : Model.LooseTasks.Count + Model.Milestones.Sum(m => m.Tasks.Count), "task")</label>
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-risk">Delete goal</button></div></form></dialog>

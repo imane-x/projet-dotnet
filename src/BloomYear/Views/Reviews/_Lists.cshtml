@@ -1,0 +1,17 @@
+@model PeriodFacts
+<section class="panel">
+    <h2 class="mb-2">Completed</h2>@if (Model.Completed.Count == 0) { <p class="muted mb-0">No task completed.</p> }<ul class="rows">@foreach (var t in Model.Completed.Take(15)) { <li>
+            <div class="body">@t.Title<div class="meta"><span>@Fmt.Day(t.CompletedOn!.Value)</span>@if (t.GoalTitle != null) { <span>@t.GoalTitle</span> }</div></div></li> }</ul>@if (Model.Completed.Count > 15) { <p class="muted small mb-0 mt-2">And @(Model.Completed.Count - 15) more.</p> }</section>
+@if (Model.Unfinished.Count > 0) { <section class="panel">
+    <h2 class="mb-2">Due, not finished</h2>
+    <ul class="rows">@foreach (var t in Model.Unfinished.Take(15)) { <li>
+            <div class="body">
+                <a class="t" asp-controller="Tasks" asp-action="Details" asp-route-id="@t.Id">@t.Title</a>
+                <div class="meta">Was due @Fmt.Day(t.DueDate!.Value)</div></div></li> }</ul></section> }
+@if (Model.Postponed.Count > 0) { <section class="panel"><h2 class="mb-2">Postponed</h2><ul class="rows">@foreach (var t in Model.Postponed.Take(15)) { <li><div class="body">@t</div></li> }</ul></section> }
+@if (Model.Goals.Count > 0) { <section class="panel">
+    <h2 class="mb-2">Goals</h2>
+    <ul class="rows">@foreach (var g in Model.Goals) { <li>
+            <div class="body">
+                <a class="t" asp-controller="Goals" asp-action="Details" asp-route-id="@g.Id">@g.Title</a>
+                <div class="meter mt-1"><span style="width:@g.Progress%"></span></div></div><strong class="num">@g.Progress%</strong></li> }</ul></section> }

@@ -1,0 +1,106 @@
+@model FinanceVm
+@{ var f = Model; ViewData["Title"] = "Finance"; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); string M(decimal v) => Money.Format(v, f.Currency); IDictionary<string, string> Set(params (string, string)[] v) => v.ToDictionary(x => x.Item1, x => x.Item2); string N(decimal? v) => v is { } x ? $"{x:0.##}" : ""; }
+<div class="head">
+    <div>
+        <h1>Finance</h1>
+        <p>What comes in, what goes out, what you set aside. BloomYear is not connected to your bank.</p></div>
+    <div class="actions">
+        <div class="pager">
+            <a class="icon-btn" asp-route-month="@Iso(f.Month.AddMonths(-1))" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a><strong>@f.Month.ToString("MMMM yyyy")</strong>
+            <a class="icon-btn" asp-route-month="@Iso(f.Month.AddMonths(1))" aria-label="Next month"><i class="bi bi-chevron-right"></i></a></div>
+        <a class="btn btn-line" asp-action="Income">Add income</a>
+        <a class="btn btn-primary" asp-action="Expense">Add an expense</a></div></div>
+<div class="figures mb-3">
+    <div>
+        <div class="v">@M(f.Income)</div>
+        <div class="k">income</div></div>
+    <div>
+        <div class="v">@M(f.Expenses)</div>
+        <div class="k">expenses</div></div>
+    <div>
+        <div class="v @(f.Balance < 0 ? "bad" : "")">@M(f.Balance)</div>
+        <div class="k">balance</div></div>
+    <div>
+        <div class="v @(f.RemainingBudget < 0 ? "bad" : "")">@(f.Budgeted == 0 ? "Not set" : M(f.RemainingBudget))</div>
+        <div class="k">remaining budget</div></div></div>
+<div class="cols"><div class="stack">
+    <section class="panel">
+        <header>
+            <h2>Budgets and categories</h2>
+            <div class="actions">@if (f.CanCopyBudget) { <form asp-action="CopyBudgets" method="post" data-async>
+                    <input type="hidden" name="month" value="@Iso(f.Month)" />
+                    <button class="btn btn-soft btn-sm">Copy last month's budgets</button></form> }<button type="button" class="btn btn-soft btn-sm" data-dialog="#category" data-set='@Json.Serialize(Set(("action", Url.Action("Category", new { id = (int?)null })!), ("name", ""), ("#category-h", "Add a category")))'>Add a category</button></div></header>
+        <ul class="rows">@foreach (var c in f.Categories) { <li class="wrap-sm">
+                <div class="body">
+                    <div class="d-flex justify-content-between gap-2"><strong>@c.Name</strong><span class="num small">@M(c.Spent)@(c.Budget is { } b ? $" of {M(b)}" : "")</span></div>@if (c.Budget != null) { <div class="meter mt-1 @(c.Left < 0 ? "over" : "")"><span style="width:@Math.Min(100, c.Percent)%"></span></div>
+                    <div class="small mt-1 @(c.Left < 0 ? "text-danger" : "muted")">@(c.Left < 0 ? $"{M(-c.Left!.Value)} over budget" : $"{M(c.Left!.Value)} left")</div> }</div>
+            <button type="button" class="btn btn-line btn-sm" data-dialog="#budget" data-set='@Json.Serialize(Set(("action", Url.Action("Budget", new { id = c.Id })!), ("#budget-h", $"{c.Name}, {f.Month:MMMM}"), ("amount", N(c.Budget))))'>@(c.Budget == null ? "Set budget" : "Budget")</button>
+            <button type="button" class="icon-btn" aria-label="Rename @c.Name" data-dialog="#category" data-set='@Json.Serialize(Set(("action", Url.Action("Category", new { id = c.Id })!), ("name", c.Name), ("#category-h", "Rename category")))'><i class="bi bi-pencil"></i></button>
+            <form asp-action="DeleteCategory" asp-route-id="@c.Id" method="post" data-async data-confirm="Delete the category &quot;@c.Name&quot; and its budgets?">
+                <button class="icon-btn risk" aria-label="Delete @c.Name"><i class="bi bi-trash"></i></button></form></li> }</ul></section>
+    <section class="panel"><h2 class="mb-2">Entries</h2>@if (f.Entries.Count == 0) { <div class="empty"><h3>Nothing recorded this month</h3><p>Add an income or an expense to see where your money goes.</p></div> }
+        else { <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr><th>Date</th><th>Entry</th><th class="r">Amount</th><th></th></tr></thead>
+                <tbody>@foreach (var e in f.Entries) { <tr><td class="text-nowrap">@e.Date.ToString("d MMM")</td><td>@e.Label<div class="muted small">@(e.IsIncome ? "Income" : e.Category)@(e.Note != null ? $", {e.Note}" : "")</div></td><td class="r text-nowrap">@(e.IsIncome ? "+" : "-")@M(e.Amount)</td><td class="r acts">
+                        <a class="icon-btn" asp-action="@(e.IsIncome ? "Income" : "Expense")" asp-route-id="@e.Id" aria-label="Edit @e.Label"><i class="bi bi-pencil"></i></a>
+                        <form class="d-inline" asp-action="@(e.IsIncome ? "DeleteIncome" : "DeleteExpense")" asp-route-id="@e.Id" method="post" data-async data-confirm="Delete &quot;@e.Label&quot; (@M(e.Amount))?">
+                            <button class="icon-btn risk" aria-label="Delete @e.Label"><i class="bi bi-trash"></i></button></form></td></tr> }</tbody></table></div> }</section></div>
+<div class="stack">
+    <section class="panel">
+        <header>
+            <h2>Savings goals</h2>
+            <button type="button" class="btn btn-soft btn-sm" data-dialog="#savings" data-set='@Json.Serialize(Set(("action", Url.Action("Savings", new { id = (int?)null })!), ("Name", ""), ("TargetAmount", ""), ("TargetDate", ""), ("#savings-h", "Add a savings goal")))'>Add</button></header>@if (f.Savings.Count == 0) { <p class="muted mb-0">Nothing yet. Choose an amount and a date to see how much to set aside each month.</p> }
+        <ul class="rows">@foreach (var s in f.Savings) { <li>
+                <div class="body">
+                    <div class="d-flex justify-content-between"><strong>@s.Name</strong><span class="num">@s.Percent%</span></div>
+                    <div class="meter my-1"><span style="width:@s.Percent%"></span></div>
+                    <div class="meta"><span>@M(s.Saved) of @M(s.Target)</span>@if (s.TargetDate is { } d) { <span>by @Fmt.DayYear(d)</span> }@if (s.PerMonth is { } p) { <span>about @M(p) per month to go</span> }</div>
+            <form class="inline mt-2" asp-action="Contribute" asp-route-id="@s.Id" method="post" data-async>
+                <input class="form-control form-control-sm" style="width:100px" type="number" step="0.01" min="0.01" name="amount" placeholder="Amount" aria-label="Amount for @s.Name" required />
+                <button class="btn btn-soft btn-sm" name="withdraw" value="false">Deposit</button>
+                <button class="btn btn-line btn-sm" name="withdraw" value="true">Withdraw</button></form>
+            <div class="mt-1">
+                <button type="button" class="icon-btn" aria-label="Edit @s.Name" data-dialog="#savings" data-set='@Json.Serialize(Set(("action", Url.Action("Savings", new { id = s.Id })!), ("Name", s.Name), ("TargetAmount", N(s.Target)), ("TargetDate", s.TargetDate?.ToString("yyyy-MM-dd") ?? ""), ("#savings-h", "Edit savings goal")))'><i class="bi bi-pencil"></i></button>
+                <form class="d-inline" asp-action="DeleteSavings" asp-route-id="@s.Id" method="post" data-async data-confirm="Delete &quot;@s.Name&quot; and its deposits?">
+                    <button class="icon-btn risk" aria-label="Delete @s.Name"><i class="bi bi-trash"></i></button></form></div></div></li> }</ul></section>
+    <section class="panel">
+        <h2 class="mb-2">Spending by category</h2>
+        <partial name="_Chart" model="f.ByCategory" /></section>
+    <section class="panel">
+        <h2 class="mb-2">Last six months</h2>
+        <partial name="_Chart" model="f.Trend" /></section></div></div>
+<dialog id="budget" aria-labelledby="budget-h">
+    <h2 id="budget-h"></h2>
+    <form method="post" data-async>@Html.AntiForgeryToken()<input type="hidden" name="month" value="@Iso(f.Month)" />
+        <div class="field">
+            <label class="form-label" for="bu">Monthly budget (@f.Currency)</label>
+            <input id="bu" class="form-control" type="number" step="0.01" min="0" name="amount" />
+            <div class="form-text">Leave empty to remove the budget.</div></div>
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Save budget</button></div></form></dialog>
+<dialog id="category" aria-labelledby="category-h">
+    <h2 id="category-h"></h2>
+    <form method="post" data-async>@Html.AntiForgeryToken()<div class="field">
+            <label class="form-label" for="ca">Name</label>
+            <input id="ca" class="form-control" name="name" required minlength="2" maxlength="60" /></div>
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Save category</button></div></form></dialog>
+<dialog id="savings" aria-labelledby="savings-h">
+    <h2 id="savings-h"></h2>
+    <form method="post" data-async>@Html.AntiForgeryToken()<div class="field">
+            <label class="form-label" for="sa-n">Name</label>
+            <input id="sa-n" class="form-control" name="Name" required minlength="2" maxlength="120" /></div>
+        <div class="two">
+            <div class="field">
+                <label class="form-label" for="sa-a">Target amount</label>
+                <input id="sa-a" class="form-control" type="number" step="0.01" min="0.01" name="TargetAmount" required /></div>
+            <div class="field">
+                <label class="form-label" for="sa-d">Target date <span class="optional">optional</span></label>
+                <input id="sa-d" class="form-control" type="date" name="TargetDate" /></div></div>
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Save savings goal</button></div></form></dialog>

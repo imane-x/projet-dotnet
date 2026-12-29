@@ -1,0 +1,9 @@
+<div id="flash" role="status" aria-live="polite">
+    @foreach (var (key, css) in new[] { ("success", ""), ("error", "error") })
+    {
+        if (TempData[key] is string text)
+        {
+            <div class="flash @css"><span>@text</span><button type="button" aria-label="Dismiss"><i class="bi bi-x-lg"></i></button></div>
+        }
+    }
+</div>

@@ -1,0 +1,23 @@
+@model TaskListVm
+@{
+    ViewData["Title"] = "Tasks"; var f = Model.Filter;
+    var filtered = f.Q != null || f.Priority != null || f.Status != null || f.Date != null || f.GoalId != null;
+    Dictionary<string, string?> Q(string? view, int page = 1) => new() { ["view"] = view, ["q"] = f.Q, ["priority"] = f.Priority?.ToString(), ["status"] = f.Status?.ToString(), ["date"] = f.Date?.ToString("yyyy-MM-dd"), ["goalId"] = f.GoalId?.ToString(), ["sort"] = f.Sort == TaskSort.Due ? null : f.Sort.ToString(), ["page"] = page > 1 ? page.ToString() : null };
+}
+<div class="head"><div><h1>Tasks</h1></div><div class="actions"><a class="btn btn-line" asp-action="History">History</a><a class="btn btn-primary" asp-action="Create">Add a task</a></div></div>
+<nav class="tabs mb-3" aria-label="View">@foreach (var (v, text) in new[] { ((string?)null, $"Open {Model.OpenCount}"), ("today", $"Today {Model.TodayCount}"), ("week", $"This week {Model.WeekCount}"), ("overdue", $"Overdue {Model.OverdueCount}"), ("all", "All") }) { <a class="@((string.IsNullOrEmpty(f.View) ? null : f.View) == v ? "on" : "")" asp-action="Index" asp-all-route-data="Q(v)">@text</a> }</nav>
+<section class="panel">
+    <form method="get" class="inline mb-3"><input type="hidden" name="view" value="@f.View" /><input class="form-control grow" type="search" name="q" value="@f.Q" placeholder="Search tasks" aria-label="Search tasks" />
+        <select class="form-select" name="priority" aria-label="Priority" data-autosubmit><option value="">Any priority</option>@foreach (var p in Enum.GetValues<Priority>()) { <option value="@p" selected="@(f.Priority == p)">@p.Label()</option> }</select>
+        <select class="form-select" name="status" aria-label="Status" data-autosubmit><option value="">Any status</option>@foreach (var s in Enum.GetValues<TaskState>()) { <option value="@s" selected="@(f.Status == s)">@s.Label()</option> }</select>
+        <select class="form-select" name="goalId" aria-label="Goal" data-autosubmit style="max-width:190px"><option value="">Any goal</option>@foreach (var g in Model.Goals) { <option value="@g.Id" selected="@(f.GoalId == g.Id)">@g.Text</option> }</select>
+        <input class="form-control" type="date" name="date" value="@f.Date?.ToString("yyyy-MM-dd")" aria-label="Due on" data-autosubmit />
+        <select class="form-select" name="sort" aria-label="Sort by" data-autosubmit>@foreach (var (s, t) in new[] { (TaskSort.Due, "Sort by due date"), (TaskSort.Priority, "Sort by priority"), (TaskSort.Newest, "Newest first"), (TaskSort.Title, "Sort by title") }) { <option value="@s" selected="@(f.Sort == s)">@t</option> }</select>
+        <button class="btn btn-soft">Search</button>@if (filtered) { <a class="btn btn-line" asp-action="Index" asp-route-view="@f.View">Clear filters</a> }</form>
+    <partial name="_QuickTask" model="@((DateOnly?)Model.Today)" />
+    @if (Model.Tasks.Count == 0) { <div class="empty"><i class="bi bi-check2-circle big"></i>
+        <h3>@(filtered ? "No task matches these filters" : f.View == "overdue" ? "Nothing is overdue" : "No task here")</h3>
+        <p>@(filtered ? "Remove a filter to see more." : "Add a task above. An estimate of its length helps the planner.")</p></div> }
+    else { <ul class="rows mt-2">@foreach (var t in Model.Tasks) { <partial name="_TaskLine" model="new TaskLine(t, Model.Today)" /> }</ul> }
+    @if (Model.Pages > 1) { <div class="pager justify-content-center mt-3">@if (f.Page > 1) { <a class="btn btn-line btn-sm" asp-action="Index" asp-all-route-data="Q(f.View, f.Page - 1)">Previous</a> }<strong>Page @f.Page of @Model.Pages</strong>@if (f.Page < Model.Pages) { <a class="btn btn-line btn-sm" asp-action="Index" asp-all-route-data="Q(f.View, f.Page + 1)">Next</a> }</div> }
+</section>

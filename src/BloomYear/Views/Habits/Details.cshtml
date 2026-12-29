@@ -1,0 +1,43 @@
+@model HabitDetailsVm
+@{ var h = Model.Row; ViewData["Title"] = h.Name; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); }
+<div class="head">
+    <div>
+        <a class="small" asp-action="Index" asp-route-id="">Habits</a>
+        <h1>@h.Name</h1>
+        <p>@h.FrequencyText, since @Fmt.DayYear(Model.StartDate). @Model.Description</p></div>
+    <div class="actions">
+        <form asp-action="Pause" asp-route-id="@h.Id" method="post" data-async>
+            <button class="btn btn-soft btn-sm" name="paused" value="@(h.IsPaused ? "false" : "true")">@(h.IsPaused ? "Resume" : "Pause")</button></form>
+        <a class="btn btn-line btn-sm" asp-action="Edit" asp-route-id="@h.Id">Edit</a>
+        <form asp-action="Delete" asp-route-id="@h.Id" method="post" data-confirm="Delete &quot;@h.Name&quot; and its @Fmt.Plural(Model.TotalCheckIns, "check-in")? To keep the history, pause it instead.">
+            <button class="btn btn-risk btn-sm">Delete</button></form></div></div>
+@if (h.IsPaused) { <p class="tag plain">Paused. These days do not count.</p> }
+<div class="figures mb-3">
+    <div>
+        <div class="v">@h.WeekDone of @h.WeekGoal</div>
+        <div class="k">this week</div></div>
+    <div>
+        <div class="v">@(Model.MonthExpected == 0 ? "No data" : $"{Fmt.Percent(Model.MonthDone, Model.MonthExpected)}%")</div>
+        <div class="k">consistency in @Model.Month.ToString("MMMM")</div></div>
+    <div>
+        <div class="v">@Model.TotalCheckIns</div>
+        <div class="k">check-ins in total</div></div>
+    <div>
+        <div class="v">@Fmt.Plural(Model.BestRunWeeks, "week")</div>
+        <div class="k">longest run with the goal met</div></div></div>
+<div class="cols even">
+    <section class="panel">
+        <header>
+            <h2>@Model.Month.ToString("MMMM yyyy")</h2>
+            <div class="pager">
+                <a class="icon-btn" asp-action="Details" asp-route-id="@h.Id" asp-route-month="@Iso(Model.Month.AddMonths(-1))" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>@if (Model.Month.AddMonths(1) <= Model.Today) { <a class="icon-btn" asp-action="Details" asp-route-id="@h.Id" asp-route-month="@Iso(Model.Month.AddMonths(1))" aria-label="Next month"><i class="bi bi-chevron-right"></i></a> }</div></header>
+    <div class="month">@foreach (var x in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }) { <span class="h">@x</span> }@for (var i = 0; i < ((int)Model.Month.DayOfWeek + 6) % 7; i++) { <span></span> }
+        @foreach (var d in Model.Calendar) { if (d.CanToggle) { <form asp-action="Toggle" asp-route-id="@h.Id" asp-route-date="@Iso(d.Date)" method="post" data-async>
+            <button id="c-@Iso(d.Date)" class="dot @d.State" aria-pressed="@(d.State == HabitDayState.Done ? "true" : "false")" aria-label="@d.Date.ToString("d MMMM")">@d.Date.Day</button></form> } else { <span class="dot @d.State">@d.Date.Day</span> } }</div>
+    <p class="muted small mt-3 mb-0">@Model.MonthDone of @Fmt.Plural(Model.MonthExpected, "planned check-in").</p></section>
+    <div class="stack">
+        <section class="panel">
+            <h2 class="mb-2">Consistency by month</h2>
+            <partial name="_Chart" model="Model.Consistency" /></section>
+        <section class="panel">
+            <h2 class="mb-2">Recent check-ins</h2>@if (Model.Recent.Count == 0) { <p class="muted mb-0">None yet.</p> }<div class="d-flex flex-wrap gap-2">@foreach (var d in Model.Recent) { <span class="tag">@Fmt.Day(d)</span> }</div></section></div></div>

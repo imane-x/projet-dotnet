@@ -1,0 +1,39 @@
+@model AnalyticsVm
+@{ var a = Model; ViewData["Title"] = "Analytics"; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); var t = a.Today;
+   var ranges = new[] { ("Last 30 days", t.AddDays(-29), t), ("Last 3 months", t.MonthStart().AddMonths(-2), t), ("This year", new DateOnly(t.Year, 1, 1), t), ("Last year", new DateOnly(t.Year - 1, 1, 1), new DateOnly(t.Year - 1, 12, 31)) }; }
+<div class="head">
+    <div>
+        <h1>Analytics</h1>
+        <p>Calculated from your records, @Fmt.DayYear(a.From) to @Fmt.DayYear(a.To).</p></div>
+    <form method="get" class="inline">
+        <input class="form-control" type="date" name="from" value="@Iso(a.From)" aria-label="From" required /><span>to</span>
+        <input class="form-control" type="date" name="to" value="@Iso(a.To)" aria-label="To" required />
+        <button class="btn btn-soft">Show</button></form></div>
+<nav class="tabs mb-3" aria-label="Period">@foreach (var (name, from, to) in ranges) { <a class="@(a.From == from && a.To == to ? "on" : "")" asp-action="Index" asp-route-from="@Iso(from)" asp-route-to="@Iso(to)">@name</a> }</nav>
+<div class="figures mb-3">
+    <div>
+        <div class="v">@a.TotalGoals</div>
+        <div class="k">goals, @a.ActiveGoals active, @a.CompletedGoals completed</div></div>
+    <div>
+        <div class="v">@(a.DueTotal == 0 ? "No data" : $"{Fmt.Percent(a.DueDone, a.DueTotal)}%")</div>
+        <div class="k">completion rate, @a.DueDone of @a.DueTotal due</div></div>
+    <div>
+        <div class="v">@a.CompletedTasks</div>
+        <div class="k">tasks completed, @Fmt.Minutes(a.MinutesDone)</div></div>
+    <div>
+        <div class="v">@(a.HabitExpected == 0 ? "No data" : $"{Fmt.Percent(a.HabitDone, a.HabitExpected)}%")</div>
+        <div class="k">habit consistency</div></div>
+    <div>
+        <div class="v @(a.Income < a.Expenses ? "bad" : "")">@Money.Format(a.Income - a.Expenses, a.Currency)</div>
+        <div class="k">balance: @Money.Format(a.Income, a.Currency) in, @Money.Format(a.Expenses, a.Currency) out</div></div></div>
+<div class="cols even">@foreach (var c in new[] { a.Weekly, a.Monthly, a.Goals, a.Habits, a.Money, a.Spending }) { <section class="panel"><h2 class="mb-2">@c.Title</h2><partial name="_Chart" model="c" /></section> }</div>
+<section class="panel mt-3"><h2 class="mb-1">PDF reports</h2><p class="muted small">Generated from the same records as this page.</p>
+    <div class="d-flex flex-wrap gap-4">
+        <form asp-action="MonthlyReport" method="get" class="inline">
+            <select class="form-select" name="month" aria-label="Month">@foreach (var i in Enumerable.Range(0, 12)) { var m = t.MonthStart().AddMonths(-i); <option value="@Iso(m)">@m.ToString("MMMM yyyy")</option> }</select>
+            <button class="btn btn-soft">Monthly report</button></form>
+        <form asp-action="AnnualReport" method="get" class="inline">
+            <select class="form-select" name="year" aria-label="Year">@foreach (var i in Enumerable.Range(0, 5)) { <option>@(t.Year - i)</option> }</select>
+            <button class="btn btn-soft">Annual report</button></form>
+        <a class="btn btn-soft" asp-action="GoalReport">Goal progress report</a></div>
+    <p class="muted small mt-3 mb-0">Completion rate: tasks due in the period, up to today, that are completed. Habit consistency: check-ins divided by planned check-ins, paused days excluded.</p></section>

@@ -1,0 +1,20 @@
+@{
+    var here = ViewContext.RouteData.Values["controller"]?.ToString();
+    (string C, string Text, string Icon)[] items = [("Dashboard", "Today", "sun"), ("Year", "Year plan", "flower1"), ("Goals", "Goals", "bullseye"), ("Tasks", "Tasks", "check2-circle"), ("Planner", "Planner", "calendar-week"), ("Calendar", "Calendar", "calendar3"), ("", "", ""),
+        ("Habits", "Habits", "arrow-repeat"), ("Finance", "Finance", "wallet2"), ("", "", ""), ("Reviews", "Reviews", "journal-text"), ("Analytics", "Analytics", "bar-chart"), ("Assistant", "Assistant", "chat-square-text")];
+}
+<div class="side">
+    <a class="brand" asp-controller="Dashboard" asp-action="Index"><partial name="_Mark" />BloomYear</a>
+    <nav aria-label="Main">
+        @foreach (var i in items)
+        {
+            if (i.C == "") { <hr />; continue; }
+            <a class="item @(here == i.C ? "on" : "")" aria-current="@(here == i.C ? "page" : null)" asp-controller="@i.C" asp-action="Index"><i class="bi bi-@i.Icon" aria-hidden="true"></i>@i.Text</a>
+        }
+    </nav>
+    <div class="foot">
+        <a class="item @(here == "Notifications" ? "on" : "")" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell" aria-hidden="true"></i>Notifications <vc:unread /></a>
+        <a class="item @(here == "Settings" ? "on" : "")" asp-controller="Settings" asp-action="Index"><i class="bi bi-gear" aria-hidden="true"></i>Settings</a>
+        <form asp-controller="Account" asp-action="Logout" method="post"><button class="item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Sign out</button></form>
+    </div>
+</div>

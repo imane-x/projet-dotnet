@@ -1,0 +1,23 @@
+@model NotificationListVm
+@{ ViewData["Title"] = "Notifications"; string Icon(NotificationType t) => t switch { NotificationType.TaskDue => "check2-circle", NotificationType.TaskOverdue => "exclamation-circle", NotificationType.Event => "calendar3", NotificationType.GoalDue => "bullseye", NotificationType.Reminder => "bell", _ => "journal-text" }; }
+<div class="narrow" style="max-width:900px">
+    <div class="head">
+        <div>
+            <h1>Notifications</h1>
+            <p>@(Model.Unread == 0 ? "You are up to date." : $"{Model.Unread} unread.")</p></div>
+        <div class="actions">@if (Model.Unread > 0) { <form asp-action="ReadAll" method="post">
+                <button class="btn btn-soft btn-sm">Mark all as read</button></form> }@if (Model.Items.Any(n => n.IsRead)) { <form asp-action="DeleteRead" method="post" data-async data-confirm="Delete all read notifications?">
+                <button class="btn btn-line btn-sm">Delete read</button></form> }<a class="btn btn-line btn-sm" href="~/Settings#notifications">Preferences</a></div></div>
+<nav class="tabs mb-3" aria-label="Filter"><a class="@(Model.UnreadOnly ? "" : "on")" asp-action="Index">All</a><a class="@(Model.UnreadOnly ? "on" : "")" asp-action="Index" asp-route-unread="true">Unread</a></nav>
+<section class="panel">@if (Model.Items.Count == 0) { <div class="empty"><i class="bi bi-bell big"></i>
+        <h3>Nothing here</h3>
+        <p>Deadlines, events and review reminders will appear here at the times you chose in Settings.</p></div> }
+    <ul class="rows">@foreach (var n in Model.Items) { <li><i class="bi bi-@Icon(n.Type)" aria-hidden="true"></i>
+            <div class="body">
+                <form asp-action="Open" asp-route-id="@n.Id" method="post">
+                    <button class="btn btn-link p-0 text-start text-decoration-none @(n.IsRead ? "fw-normal" : "fw-bold")">@n.Title</button></form>
+                <div class="meta"><span>@n.Type.Label()</span><span>@n.Message</span><span>@n.CreatedLocal.ToString("d MMM, HH:mm")</span></div></div>@if (!n.IsRead) { <span class="tag">New</span> }
+        <form asp-action="Read" asp-route-id="@n.Id" method="post">
+            <button class="icon-btn" name="read" value="@(n.IsRead ? "false" : "true")" aria-label="@(n.IsRead ? "Mark as unread" : "Mark as read")" title="@(n.IsRead ? "Mark as unread" : "Mark as read")"><i class="bi bi-@(n.IsRead ? "envelope" : "envelope-open")"></i></button></form>
+        <form asp-action="Delete" asp-route-id="@n.Id" method="post">
+            <button class="icon-btn risk" aria-label="Delete @n.Title"><i class="bi bi-trash"></i></button></form></li> }</ul></section></div>

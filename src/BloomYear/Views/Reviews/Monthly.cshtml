@@ -1,0 +1,25 @@
+@model MonthlyReviewVm
+@{ var f = Model.Facts; ViewData["Title"] = "Monthly review"; ViewData["NoOptional"] = true; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); }
+<div class="head">
+    <div>
+        <a class="small" asp-action="Index">Reviews</a>
+        <h1>Monthly review</h1>
+        <p>@f.From.ToString("MMMM yyyy")@(f.GoalsCompleted.Count > 0 ? $". Goals reached: {string.Join(", ", f.GoalsCompleted)}" : "")</p></div>
+    <div class="actions">
+        <div class="pager">
+            <a class="icon-btn" asp-route-month="@Iso(f.From.AddMonths(-1))" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>@if (f.From.AddMonths(1) <= Model.Today) { <a class="icon-btn" asp-route-month="@Iso(f.From.AddMonths(1))" aria-label="Next month"><i class="bi bi-chevron-right"></i></a> }</div>
+        <a class="btn btn-line btn-sm" asp-controller="Analytics" asp-action="MonthlyReport" asp-route-month="@Iso(f.From)">Download PDF</a>@if (Model.IsSaved) { <form asp-action="DeleteMonthly" method="post" data-confirm="Delete this review? Your tasks are not affected.">
+            <input type="hidden" name="month" value="@Iso(f.From)" />
+            <button class="btn btn-risk btn-sm">Delete</button></form> }</div></div>
+<partial name="_Facts" model="f" />
+<div class="cols">
+    <form asp-action="Monthly" asp-route-month="" method="post" class="panel">
+        <input type="hidden" name="month" value="@Iso(f.From)" />@if (Model.PreviousPriorities != null) { <div class="slot mb-3"><b>Last month you chose</b>@Model.PreviousPriorities</div> }
+    <field asp-for="Form.Achievements" rows="3" />
+    <field asp-for="Form.UnfinishedObjectives" rows="3" />
+    <field asp-for="Form.LessonsLearned" rows="3" />
+    <field asp-for="Form.Notes" rows="3" />
+    <field asp-for="Form.NextPriorities" rows="3" />
+    <button class="btn btn-primary">Save review</button></form>
+    <div class="stack">
+    <partial name="_Lists" model="f" /></div></div>

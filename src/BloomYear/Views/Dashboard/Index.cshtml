@@ -1,0 +1,99 @@
+@model DashboardVm
+@{
+    var m = Model; var isToday = m.Day == m.Today; ViewData["Title"] = "Today";
+    string Iso(DateOnly d) => d.ToString("yyyy-MM-dd");
+    var hour = m.Now.Hour;
+    var hello = hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    var open = m.Tasks.Where(t => !t.IsDone).ToList();
+    var summary = m.IsEmpty ? "Your year is empty for now. Start with one goal or one task." : open.Count == 0 && m.Overdue.Count == 0 ? "Nothing is waiting for you on this day."
+        : $"{Fmt.Plural(open.Count, "task")} to do{(open.Count > 0 ? $", about {Fmt.Minutes(open.Sum(t => t.EstimatedMinutes))}" : "")}{(m.Overdue.Count > 0 ? $", and {m.Overdue.Count} overdue" : "")}.";
+}
+<div class="head">
+    <div><h1>@(isToday ? $"{hello}, {m.Name}" : m.Day.ToString("dddd d MMMM"))</h1><p>@(isToday ? m.Day.ToString("dddd d MMMM yyyy") + ". " : "")@summary</p></div>
+    <form method="get" class="pager">
+        <a class="icon-btn" asp-route-date="@Iso(m.Day.AddDays(-1))" aria-label="Previous day"><i class="bi bi-chevron-left"></i></a>
+        <input class="form-control" type="date" name="date" value="@Iso(m.Day)" aria-label="Selected date" data-autosubmit />
+        <a class="icon-btn" asp-route-date="@Iso(m.Day.AddDays(1))" aria-label="Next day"><i class="bi bi-chevron-right"></i></a>@if (!isToday) { <a class="btn btn-line btn-sm" asp-action="Index" asp-route-date="">Today</a> }</form>
+</div>
+<div class="actions mb-4">
+    <a class="btn btn-primary" asp-controller="Tasks" asp-action="Create" asp-route-date="@Iso(m.Day)"><i class="bi bi-plus-lg"></i> Add a task</a>
+    <a class="btn btn-line" asp-controller="Goals" asp-action="Create">Create a goal</a>
+    <a class="btn btn-line" asp-controller="Planner" asp-action="Index">Plan my week</a>
+    <a class="btn btn-line" asp-controller="Habits" asp-action="Create">Add a habit</a>
+    <a class="btn btn-line" asp-controller="Calendar" asp-action="Index">View my calendar</a>
+</div>
+@if (m.IsEmpty)
+{
+    <section class="panel mb-3"><h2>Three steps to a useful week</h2><ul class="rows mt-2">
+        <li>
+            <div class="body"><strong>Set your availability</strong>
+                <div class="meta">So that BloomYear knows how many hours you have.</div></div>@if (m.HasAvailability) { <span class="tag">Done</span> } else { <a class="btn btn-soft btn-sm" asp-controller="Planner" asp-action="Availability">Set availability</a> }</li>
+        <li>
+            <div class="body"><strong>Describe a goal</strong>
+                <div class="meta">The assistant can turn it into milestones and tasks.</div></div>
+            <a class="btn btn-soft btn-sm" asp-controller="Assistant" asp-action="Index">Open the assistant</a></li>
+        <li>
+            <div class="body"><strong>Check that it fits</strong>
+                <div class="meta">Compare your plans with your time.</div></div>
+            <a class="btn btn-soft btn-sm" asp-controller="Planner" asp-action="RealityCheck">Reality Check</a></li></ul></section>
+}
+@if (m.ReviewDue != null) { <div class="panel mb-3 d-flex flex-wrap gap-2 justify-content-between align-items-center"><span>The week is nearly over. Take five minutes to look back.</span>
+    <a class="btn btn-soft btn-sm" asp-controller="Reviews" asp-action="Weekly">Write the weekly review</a></div> }
+<div class="cols">
+    <div class="stack">
+        @if (m.Overdue.Count > 0) { <section class="panel">
+            <header>
+                <h2>Overdue</h2>
+                <a asp-controller="Tasks" asp-action="Index" asp-route-view="overdue">See all @m.Overdue.Count</a></header>
+            <ul class="rows">@foreach (var t in m.Overdue.Take(4)) { <partial name="_TaskLine" model="new TaskLine(t, m.Today)" /> }</ul></section> }
+        <section class="panel"><header><h2>@(isToday ? "Today's tasks" : "Tasks for this day")</h2><a asp-controller="Tasks" asp-action="Index">All tasks</a></header>
+            <partial name="_QuickTask" model="@((DateOnly?)m.Day)" />
+            @if (m.Tasks.Count > 0) { <ul class="rows mt-2">@foreach (var t in m.Tasks) { <partial name="_TaskLine" model="new TaskLine(t, m.Today)" /> }</ul> } else { <p class="muted mt-3 mb-0">No task on this day.</p> }
+            @if (m.Blocks.Count > 0) { <h3 class="mt-4 mb-2">Time slots</h3>
+            <ul class="rows">@foreach (var b in m.Blocks) { <li class="@(b.IsDone ? "done" : "")"><span class="num muted">@b.Start.ToString("HH:mm") to @b.End.ToString("HH:mm")</span>
+                    <div class="body">
+                        <a class="t" asp-controller="Tasks" asp-action="Details" asp-route-id="@b.TaskId">@b.Title</a></div></li> }</ul> }
+        </section>
+        <section class="panel"><header><h2>Active goals</h2><a asp-controller="Goals" asp-action="Index">All goals</a></header>
+            @if (m.Goals.Count == 0) { <p class="muted mb-0">No active goal. <a asp-controller="Goals" asp-action="Create">Create one</a> to follow its progress here.</p> }
+            else { <p class="muted small mb-2">Overall progress: <strong>@m.OverallProgress%</strong>, the average of your active goals.</p>
+            <ul class="rows">@foreach (var g in m.Goals.Take(5)) { <li>
+                    <div class="body">
+                        <a class="t" asp-controller="Goals" asp-action="Details" asp-route-id="@g.Id">@g.Title</a>
+                        <div class="meta mb-1"><span class="@(g.IsLate ? "late" : "")">Target @Fmt.DayYear(g.TargetDate)</span></div>
+                        <div class="meter" role="img" aria-label="@g.Progress% complete"><span style="width:@g.Progress%"></span></div></div><strong class="num">@g.Progress%</strong></li> }</ul> }
+        </section>
+        <section class="panel"><header><h2>This week</h2><a asp-controller="Analytics" asp-action="Index">Analytics</a></header>
+            <p class="muted small">@Fmt.Plural(m.WeekDone, "task") completed, @Fmt.Minutes(m.WeekMinutes) of work. The week before: @m.LastWeekDone.</p><partial name="_Chart" model="m.Week" /></section>
+    </div>
+    <div class="stack">
+        <section class="panel"><header><h2>Your year</h2><a asp-controller="Year" asp-action="Index">Year plan</a></header>
+            <partial name="_Bloom" model="@(new BloomVm(m.Petals, m.Day.Month, m.Day.Year.ToString(), "", $"Tasks completed each month of {m.Day.Year}"))" />
+            <p class="muted small text-center mb-0 mt-2">@m.Day.ToString("MMMM"): @(m.MonthTotal == 0 ? "no task due" : $"{m.MonthDone} of {Fmt.Plural(m.MonthTotal, "task")} completed"). A petal grows with the share of that month's tasks you complete.</p></section>
+        <section class="panel"><header><h2>Habits</h2><a asp-controller="Habits" asp-action="Index">All habits</a></header>
+            @if (m.Habits.Count == 0) { <p class="muted mb-0">No habit planned on this day.</p> }
+            else { <ul class="rows">@foreach (var h in m.Habits) { <li class="@(h.Done ? "done" : "")">
+                    <form asp-controller="Habits" asp-action="Toggle" asp-route-id="@h.Id" asp-route-date="@Iso(m.Day)" method="post" data-async>
+                        <button id="h-@h.Id" class="check @(h.Done ? "on" : "")" disabled="@(m.Day > m.Today)" aria-label="@(h.Done ? "Undo" : "Check in") @h.Name"><i class="bi bi-check"></i></button></form>
+                    <div class="body">
+                        <a class="t" asp-controller="Habits" asp-action="Details" asp-route-id="@h.Id">@h.Name</a>
+                        <div class="meta">@h.Detail</div></div></li> }</ul> }</section>
+        <section class="panel"><header><h2>Upcoming deadlines</h2></header>
+            @if (m.Deadlines.Count == 0) { <p class="muted mb-0">No deadline in the coming days.</p> }
+            else { <ul class="rows">@foreach (var a in m.Deadlines) { <li>
+                    <div class="body">
+                        <a class="t" href="@a.Link">@a.Title</a>
+                        <div class="meta"><span>@Fmt.Relative(DateOnly.FromDateTime(a.When), m.Today)</span>@if (a.Kind == "Goal") { <span class="tag">Goal</span> }</div></div></li> }</ul> }</section>
+        <section class="panel"><header><h2>Events and reminders</h2><a asp-controller="Calendar" asp-action="Index">Calendar</a></header>
+            @if (m.Agenda.Count == 0) { <p class="muted mb-0">Nothing in the next seven days.</p> }
+            else { <ul class="rows">@foreach (var a in m.Agenda) { <li>
+                    <div class="body">
+                        <a class="t" href="@a.Link">@a.Title</a>
+                        <div class="meta"><span>@Fmt.Relative(DateOnly.FromDateTime(a.When), m.Today)@(a.AllDay ? "" : $" at {a.When:HH:mm}")</span>@if (a.Kind != "Event") { <span class="tag @(a.Kind == "Important event" ? "High" : "plain")">@(a.Kind == "Important event" ? "Important" : a.Kind)</span> }</div></div></li> }</ul> }</section>
+        @if (m.Achievements.Count > 0) { <section class="panel">
+            <header>
+                <h2>Recent achievements</h2></header>
+            <ul class="rows">@foreach (var a in m.Achievements) { <li><i class="bi bi-flower1" style="color:var(--growth)" aria-hidden="true"></i>
+                    <div class="body">@a</div></li> }</ul></section> }
+    </div>
+</div>

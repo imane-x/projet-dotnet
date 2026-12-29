@@ -1,0 +1,21 @@
+@model AssistantVm
+@{ ViewData["Title"] = "Assistant"; ViewData["NoOptional"] = true;
+   // Only the application's own addresses, written in parentheses by the assistant, become links.
+   Microsoft.AspNetCore.Html.IHtmlContent Links(string text) => Html.Raw(System.Text.RegularExpressions.Regex.Replace(Html.Encode(text), @"\((/[A-Za-z]+(?:/[A-Za-z]+)?)\)", "(<a href=\"$1\">open</a>)")); }
+<div class="narrow" style="max-width:900px">
+    <div class="head">
+        <div>
+            <h1>Assistant</h1>
+            <p>It follows fixed rules and templates, not artificial intelligence. It proposes; you review, edit, accept or reject.</p></div>@if (Model.Messages.Count > 0) { <form asp-action="Clear" method="post" data-confirm="Clear the whole conversation? Goals and tasks already created are kept." data-confirm-button="Clear">
+            <button class="btn btn-line btn-sm">Clear conversation</button></form> }</div>
+@if (Model.Messages.Count == 0) { <section class="panel mb-3">
+    <h2 class="mb-2">Where shall we start?</h2>
+    <p class="muted">Describe a goal, even a vague one, for example "I want to learn Java, but I don't know where to start". Or choose a question about your week.</p>
+    <form asp-action="Send" method="post" class="d-flex flex-wrap gap-2" data-async>@foreach (var p in AssistantService.QuickPrompts) { <button class="btn btn-line btn-sm" name="text" value="@p">@p</button> }</form></section> }
+<div class="chat" aria-live="polite">@foreach (var m in Model.Messages) {
+    <div class="msg @(m.FromUser ? "me" : "bot")">@(m.FromUser ? m.Text : Links(m.Text))</div>
+    @if (m.Proposal is { } p) { if (m.Status == ProposalStatus.Pending) { <partial name="_Proposal" model="m" /> } else { <div class="small muted">@(m.Status == ProposalStatus.Accepted ? "Plan accepted. " : "Plan rejected.")@if (m.CreatedGoalId != null) { <a asp-controller="Goals" asp-action="Details" asp-route-id="@m.CreatedGoalId">Open "@p.Title"</a> }</div> } }
+    @if (m.Choices.Count > 0) { <form asp-action="Send" method="post" class="d-flex flex-wrap gap-2" data-async>@foreach (var c in m.Choices) { <button class="btn btn-line btn-sm" name="text" value="@c">@c</button> }</form> } }</div>
+<form asp-action="Send" method="post" class="composer inline" data-async autocomplete="off">
+    <input id="chat-text" class="form-control grow" name="text" required maxlength="1000" placeholder="@(Model.InConversation ? "Your answer, or \"cancel\"" : "I want to...")" aria-label="Message" />
+    <button class="btn btn-primary">Send</button></form></div>

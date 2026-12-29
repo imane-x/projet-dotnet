@@ -1,0 +1,11 @@
+@model string
+<div class="three">
+    <div class="field">
+        <label class="form-label" for="@Model-d">Date</label>
+        <input id="@Model-d" class="form-control" type="date" name="Date" required /></div>
+    <div class="field">
+        <label class="form-label" for="@Model-s">Start</label>
+        <input id="@Model-s" class="form-control" type="time" name="Start" required /></div>
+    <div class="field">
+        <label class="form-label" for="@Model-m">Minutes</label>
+        <input id="@Model-m" class="form-control" type="number" name="Minutes" min="5" max="720" required /></div></div>

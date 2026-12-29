@@ -1,0 +1,58 @@
+@model DateOnly
+@{ ViewData["Title"] = "Calendar"; }
+<div class="head">
+    <div>
+        <h1>Calendar</h1>
+        <p>Drag an entry to move it. Select a day or hours to create an event.</p></div>
+    <div class="actions">
+        <button type="button" class="btn btn-line" data-dialog="#reminder-dialog">Add a reminder</button>
+        <button type="button" class="btn btn-primary" id="new-event">Add an event</button></div></div>
+<section class="panel">
+    <div class="legend d-flex flex-wrap gap-3 mb-3" role="group" aria-label="Show in the calendar">@foreach (var (k, text, css) in new[] { ("event", "Events", "ev-event"), ("task", "Task deadlines", "ev-task"), ("block", "Time slots", "fc-event"), ("goal", "Goal deadlines", "ev-goal"), ("reminder", "Reminders", "ev-reminder") }) { <label>
+        <input class="form-check-input m-0" type="checkbox" data-kind="@k" checked /><span class="sw @css" style="@(k == "block" ? "background:var(--sage-soft)" : "")"></span>@text</label> }</div>
+    <div id="calendar" data-date="@Model.ToString("yyyy-MM-dd")" data-today="@Me.Today.ToString("yyyy-MM-dd")"></div>
+</section>
+<dialog id="event-dialog" aria-labelledby="ev-h"><h2 id="ev-h">New event</h2>
+    <form method="post"><input type="hidden" name="id" value="0" />
+        <div class="field"><label class="form-label" for="ev-t">Title</label><input id="ev-t" class="form-control" name="title" required minlength="2" maxlength="160" /></div>
+        <label class="form-check"><input class="form-check-input" type="checkbox" name="allDay" /> All day</label>
+        <div class="two">
+            <div class="field">
+                <label class="form-label" for="ev-s">Start</label>
+                <input id="ev-s" class="form-control" type="datetime-local" name="start" required /></div>
+            <div class="field">
+                <label class="form-label" for="ev-e">End</label>
+                <input id="ev-e" class="form-control" type="datetime-local" name="end" required /></div>
+            <div class="field">
+                <label class="form-label" for="ev-c">Category</label>
+                <select id="ev-c" class="form-select" name="category">@foreach (var c in Enum.GetValues<LifeCategory>()) { <option value="@((int)c)">@c.Label()</option> }</select></div>
+            <div class="field">
+                <label class="form-label" for="ev-r">Reminder</label>
+                <select id="ev-r" class="form-select" name="reminder"><option value="">None</option><option value="0">At the start</option><option value="15">15 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option><option value="10080">1 week before</option></select></div></div>
+        <div class="field"><label class="form-label" for="ev-l">Place <span class="optional">optional</span></label><input id="ev-l" class="form-control" name="location" maxlength="160" /></div>
+        <div class="field"><label class="form-label" for="ev-d">Notes <span class="optional">optional</span></label><textarea id="ev-d" class="form-control" name="description" rows="2" maxlength="2000"></textarea></div>
+        <label class="form-check"><input class="form-check-input" type="checkbox" name="important" /> Important</label>
+        <span class="field-error" role="alert"></span>
+        <div class="end">
+            <button type="button" class="btn btn-risk me-auto" data-delete hidden>Delete</button>
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Save event</button></div></form></dialog>
+<dialog id="reminder-dialog" aria-labelledby="rem-h">
+    <h2 id="rem-h">Add a reminder</h2>
+    <form method="post">
+        <div class="field">
+            <label class="form-label" for="rem-t">What should we remind you of?</label>
+            <input id="rem-t" class="form-control" name="title" required minlength="2" maxlength="160" /></div>
+        <div class="field">
+            <label class="form-label" for="rem-a">When</label>
+            <input id="rem-a" class="form-control" type="datetime-local" name="at" required /></div><span class="field-error" role="alert"></span>
+        <div class="end">
+            <button type="button" class="btn btn-line" data-close>Cancel</button>
+            <button class="btn btn-primary">Save reminder</button></div></form></dialog>
+<dialog id="reminder-view" aria-labelledby="rv-h">
+    <h2 id="rv-h">Reminder</h2>
+    <p></p>
+    <div class="end">
+        <button type="button" class="btn btn-risk me-auto" data-delete>Delete reminder</button>
+        <button type="button" class="btn btn-line" data-close>Close</button></div></dialog>
+@section Scripts { <script src="~/lib/fullcalendar/index.global.min.js"></script><script src="~/js/calendar.js" asp-append-version="true"></script> }

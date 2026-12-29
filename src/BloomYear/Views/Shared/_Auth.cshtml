@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><partial name="_Head" /><title>@ViewData["Title"] - BloomYear</title></head>
+<body>
+    <div class="auth">
+        <aside>
+            <a class="brand" href="~/"><partial name="_Mark" />BloomYear</a>
+            <partial name="_Bloom" model="@(new BloomVm(Enumerable.Range(1, 12).Select(m => new Petal(m, 6 + m * 5 % 5, 10)).ToList(), null, "", "", "Decorative flower with twelve petals, one for each month"))" />
+            <p>Your Year. Your Growth. Your Life.</p>
+        </aside>
+        <main id="main"><div class="box"><a class="brand mobile-brand mb-4" href="~/"><partial name="_Mark" />BloomYear</a>@RenderBody()</div><partial name="_Flash" /></main>
+    </div>
+    <partial name="_Scripts" />
+</body>
+</html>

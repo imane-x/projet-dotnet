@@ -1,0 +1,5 @@
+@model List<StoredMail>
+@{ ViewData["Title"] = "Development mailbox"; }
+<section class="wrap narrow py-4"><h1>Development mailbox</h1><p class="muted">No mail server is configured. These messages were kept on this computer instead of being sent. This page does not exist outside development.</p>
+    @if (Model.Count == 0) { <p>No message yet.</p> }
+    <div class="stack">@foreach (var m in Model) { <article class="panel"><h2>@m.Subject</h2><p class="muted small">To @m.To, @m.SentAt.ToLocalTime().ToString("d MMM HH:mm")</p>@Html.Raw(m.Html)</article> }</div></section>

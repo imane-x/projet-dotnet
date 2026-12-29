@@ -1,0 +1,38 @@
+@model RealityCheckVm
+@{ var r = Model; ViewData["Title"] = "Reality Check"; string Iso(DateOnly d) => d.ToString("yyyy-MM-dd"); var top = Math.Max(1, Math.Max(r.DemandMinutes, r.AvailableMinutes)); int P(int v) => 100 * v / top; }
+<div class="head">
+    <div>
+        <a class="small" asp-action="Index" asp-route-week="@Iso(r.WeekStart)">Planner</a>
+        <h1>Reality Check</h1>
+        <p>@Fmt.Day(r.WeekStart) to @Fmt.DayYear(r.WeekStart.AddDays(6)). Work already due or scheduled, compared with your free hours.</p></div>
+    <div class="pager">@if (r.WeekStart > r.Today) { <a class="icon-btn" asp-route-week="@Iso(r.WeekStart.AddDays(-7))" aria-label="Previous week"><i class="bi bi-chevron-left"></i></a> }<a class="btn btn-line btn-sm" asp-action="RealityCheck" asp-route-week="">This week</a>
+        <a class="icon-btn" asp-route-week="@Iso(r.WeekStart.AddDays(7))" aria-label="Next week"><i class="bi bi-chevron-right"></i></a></div></div>
+<section class="panel mb-3"><p class="verdict">@r.Verdict</p>
+    @if (!r.HasAvailability) { <a class="btn btn-primary" asp-action="Availability">Set availability</a> }
+    else { <div class="scale" role="img" aria-label="@Fmt.Minutes(r.DemandMinutes) of work, @Fmt.Minutes(r.AvailableMinutes) available">
+        <div class="used" style="width:@P(Math.Min(r.DemandMinutes, r.AvailableMinutes))%"></div>@if (r.Excess > 0) { <div class="extra" style="left:@P(r.AvailableMinutes)%;width:@(100 - P(r.AvailableMinutes))%"></div> }<div class="mark" style="left:calc(@P(r.AvailableMinutes)% - 3px)"></div></div>
+    <div class="scale-key"><span><strong>@Fmt.Minutes(r.DemandMinutes)</strong> of work</span><span><strong>@Fmt.Minutes(r.AvailableMinutes)</strong> available @(r.WeekStart <= r.Today ? $"from now, out of {Fmt.Minutes(r.WeeklyMinutes)} in a full week" : "")</span></div> }</section>
+<div class="cols even">
+    <section class="panel"><h2 class="mb-2">Recommendations</h2>
+        @if (r.Moves.Count == 0) { <p class="muted mb-0">@(r.Excess > 0 ? "No task can be moved to a later day with enough room. Shorten an estimate, drop a task, or add available hours." : "Nothing needs to move.")</p> }
+        else { <p class="muted small">Lowest priorities first. You decide: nothing moves until you accept.</p>
+        <ul class="rows">@foreach (var m in r.Moves) { <li class="flex-wrap">
+                <div class="body" style="min-width:200px">
+                    <a class="t" asp-controller="Tasks" asp-action="Details" asp-route-id="@m.TaskId">@m.Title</a>
+                    <div class="meta"><span>Move to <strong>@Fmt.Day(m.To)</strong></span><span>@m.Reason</span></div></div>
+                <form asp-action="DecideMove" method="post" data-async class="inline">
+                    <input type="hidden" name="taskId" value="@m.TaskId" />
+                    <input type="hidden" name="week" value="@Iso(r.WeekStart)" />
+                    <input class="form-control form-control-sm" type="date" name="newDate" value="@Iso(m.To)" min="@Iso(r.Today)" aria-label="New date for @m.Title" required />
+                    <button class="btn btn-soft btn-sm" name="accept" value="true">Accept</button>
+                    <button class="btn btn-line btn-sm" name="accept" value="false">Reject</button></form></li> }</ul> }</section>
+    <section class="panel">
+        <h2 class="mb-2">What was found</h2>@if (r.Findings.Count == 0) { <p class="muted mb-0">No overload, no conflict.</p> } else { <ul class="rows">@foreach (var f in r.Findings) { <li><span class="tag @(f.Severity == "serious" ? "late" : "High")">@(f.Severity == "serious" ? "Conflict" : "Warning")</span>
+                <div class="body"><strong>@f.Title</strong>
+                    <div class="meta">@f.Detail</div></div></li> }</ul> }</section></div>
+<section class="panel mt-3">
+    <h2 class="mb-2">Day by day</h2>
+    <ul class="rows">@foreach (var d in r.Days.Where(d => !d.IsPast)) { <li>
+            <a class="text-decoration-none" style="width:92px" asp-action="Day" asp-route-date="@Iso(d.Date)">@Fmt.Day(d.Date)</a>
+            <div class="body">
+                <div class="meter @(d.IsOverloaded ? "over" : "")"><span style="width:@(d.AvailableMinutes == 0 ? (d.PlannedMinutes > 0 ? 100 : 0) : Math.Min(100, 100 * d.PlannedMinutes / d.AvailableMinutes))%"></span></div></div><span class="num small text-end" style="min-width:120px">@Fmt.Minutes(d.PlannedMinutes) of @Fmt.Minutes(d.AvailableMinutes)</span></li> }</ul></section>

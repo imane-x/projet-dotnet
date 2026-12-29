@@ -1,0 +1,4 @@
+@model bool
+@{ ViewData["Title"] = "Email confirmation"; }
+@if (Model) { <h1>Address confirmed</h1><p>Your account is ready.</p><a class="btn btn-primary" asp-action="Login">Sign in</a> }
+else { <h1>This link does not work</h1><p>It may have expired, or be incomplete.</p><a class="btn btn-primary" asp-action="ResendConfirmation">Ask for a new link</a> }

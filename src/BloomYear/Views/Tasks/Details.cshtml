@@ -1,0 +1,39 @@
+@model TaskDetailsVm
+@{ var t = Model.Task; ViewData["Title"] = t.Title; var tomorrow = Model.Today.AddDays(1); }
+<div class="head">
+    <div>
+        <a class="small" asp-action="Index" asp-route-id="">Tasks</a>
+        <h1>@t.Title</h1>
+        <div class="d-flex flex-wrap gap-2 mt-2"><span class="tag">@t.Status.Label()</span><span class="tag @t.Priority">@t.Priority priority</span>@if (!t.IsDone && t.DueDate < Model.Today) { <span class="tag late">Overdue</span> }</div></div>
+    <div class="actions">@foreach (var (s, text) in t.IsDone ? [(TaskState.ToDo, "Reopen")] : new[] { (TaskState.Completed, "Complete"), t.Status == TaskState.InProgress ? (TaskState.ToDo, "Back to do") : (TaskState.InProgress, "Start") }) { <form asp-action="Status" asp-route-id="@t.Id" method="post" data-async>
+            <button class="btn btn-sm @(s == TaskState.Completed ? "btn-primary" : "btn-soft")" name="status" value="@s">@text</button></form> }
+        <a class="btn btn-line btn-sm" asp-action="Edit" asp-route-id="@t.Id">Edit</a>
+        <form asp-action="Delete" asp-route-id="@t.Id" method="post" data-confirm="Delete &quot;@t.Title&quot; and its time slots? Its history is kept.">
+            <button class="btn btn-risk btn-sm">Delete</button></form></div></div>
+<div class="cols"><div class="stack">
+    <section class="panel">
+        <dl class="two mb-0">
+            <div><dt>Due</dt><dd>@(t.DueDate is { } d ? Fmt.DayYear(d) : "No date")</dd></div>
+            <div><dt>Time</dt><dd>@Fmt.Minutes(t.EstimatedMinutes) estimated@(t.ActualMinutes is { } a ? $", {Fmt.Minutes(a)} spent" : "")</dd></div>
+            <div><dt>Goal</dt><dd>@if (t.GoalId != null) { <a asp-controller="Goals" asp-action="Details" asp-route-id="@t.GoalId">@t.GoalTitle</a>@(t.MilestoneTitle != null ? $", {t.MilestoneTitle}" : "") } else { <span>No goal</span> }</dd></div>
+            <div><dt>Category</dt><dd>@t.Category.Label()</dd></div></dl>@if (!string.IsNullOrWhiteSpace(t.Description)) { <p class="mb-0" style="white-space:pre-line">@t.Description</p> }</section>
+    <section class="panel"><header><h2>Time slots</h2></header>
+        @if (Model.Blocks.Count == 0) { <p class="muted">Not scheduled yet.</p> } else { <ul class="rows mb-3">@foreach (var b in Model.Blocks) { <li>
+                <div class="body num">@b.Start.ToString("ddd d MMM, HH:mm") to @b.End.ToString("HH:mm")@if (b.End < Model.Now) { <span class="muted"> (past)</span> }</div>
+                <form asp-controller="Planner" asp-action="RemoveBlock" asp-route-id="@b.Id" method="post" data-async>
+                    <button class="btn btn-line btn-sm">Remove</button></form></li> }</ul> }
+        @if (!t.IsDone) { <form class="inline" asp-controller="Planner" asp-action="AddBlock" asp-route-id="" method="post" data-async>
+            <input type="hidden" name="TaskId" value="@t.Id" />
+            <input class="form-control" type="date" name="Date" value="@tomorrow.ToString("yyyy-MM-dd")" min="@Model.Today.ToString("yyyy-MM-dd")" aria-label="Date" required />
+            <input class="form-control" type="time" name="Start" value="18:00" aria-label="Start time" required />
+            <input class="form-control" type="number" name="Minutes" value="@Math.Min(120, t.EstimatedMinutes)" min="5" max="720" aria-label="Minutes" required style="width:90px" />
+            <button class="btn btn-soft">Add slot</button></form> }</section></div>
+<div class="stack">@if (!t.IsDone) { <section class="panel">
+        <h2 class="mb-2">Move to another day</h2>
+        <form asp-action="Reschedule" asp-route-id="@t.Id" method="post" class="inline" data-async>
+            <button class="btn btn-line btn-sm" name="date" value="@tomorrow.ToString("yyyy-MM-dd")">Tomorrow</button>
+            <button class="btn btn-line btn-sm" name="date" value="@Model.Today.Monday().AddDays(7).ToString("yyyy-MM-dd")">Next Monday</button></form>
+        <form asp-action="Reschedule" asp-route-id="@t.Id" method="post" class="inline mt-2" data-async>
+            <input class="form-control grow" type="date" name="date" aria-label="New due date" required />
+            <button class="btn btn-soft">Move</button></form></section> }
+    <section class="panel"><h2 class="mb-2">History</h2><partial name="_History" model="Model.History" /></section></div></div>

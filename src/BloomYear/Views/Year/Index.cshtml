@@ -1,0 +1,25 @@
+@model YearPlanVm
+@{ var y = Model.Form.Year; ViewData["Title"] = $"Year plan {y}"; ViewData["NoOptional"] = true; }
+<div class="head"><div><h1>Year plan</h1><p>Choose one theme for the year and one focus for each month. Goals appear in the month of their target date.</p></div>
+    <div class="pager">
+        <a class="icon-btn" asp-route-year="@(y - 1)" aria-label="Previous year"><i class="bi bi-chevron-left"></i></a><strong>@y</strong>
+        <a class="icon-btn" asp-route-year="@(y + 1)" aria-label="Next year"><i class="bi bi-chevron-right"></i></a></div></div>
+<form asp-action="Index" asp-route-year="" method="post">
+    <input type="hidden" name="Year" value="@y" />
+    <div class="cols mb-3">
+        <section class="panel">
+            <field asp-for="Form.Theme" label="Theme of the year" placeholder="Fewer things, done well" />
+            <field asp-for="Form.Vision" rows="5" label="What will be different at the end of the year?" />
+            <button class="btn btn-primary">Save the year plan</button></section>
+        <section class="panel"><partial name="_Bloom" model="@(new BloomVm(Model.Petals, y == Model.Today.Year ? Model.Today.Month : null, y.ToString(), "", $"Tasks completed each month of {y}"))" /></section></div>
+    <div class="goal-list">
+        @for (var i = 0; i < 12; i++)
+        {
+            var month = i + 1; var petal = Model.Petals[i];
+            <section class="panel"><header><h2>@(new DateOnly(y, month, 1).ToString("MMMM"))</h2><span class="muted small">@(petal.Total == 0 ? "" : $"{petal.Done} of {Fmt.Plural(petal.Total, "task")}")</span></header>
+                <input type="hidden" asp-for="Form.Months[i].Month" /><field asp-for="Form.Months[i].Focus" /><field asp-for="Form.Months[i].Priorities" rows="2" />
+                @foreach (var g in Model.GoalsByMonth[month]) { <div class="small"><a asp-controller="Goals" asp-action="Details" asp-route-id="@g.Id">@g.Title</a>, @g.Progress%</div> }</section>
+        }
+    </div>
+    <button class="btn btn-primary mt-3">Save the year plan</button>
+</form>

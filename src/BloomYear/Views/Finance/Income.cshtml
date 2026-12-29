@@ -1,0 +1,15 @@
+@model IncomeForm
+@{ var isNew = ViewContext.RouteData.Values["id"] == null; ViewData["Title"] = isNew ? "Add income" : "Edit income"; }
+<div class="narrow">
+    <div class="head">
+        <h1>@ViewData["Title"]</h1></div>
+    <form method="post" class="panel">
+        <div asp-validation-summary="ModelOnly"></div>
+        <field asp-for="Source" placeholder="Salary" autofocus="@isNew" />
+        <div class="two">
+            <field asp-for="Amount" label="Amount (@Me.Currency)" />
+            <field asp-for="Date" /></div>
+        <field asp-for="Note" />
+        <div class="actions">
+            <button class="btn btn-primary">Save income</button>
+            <a class="btn btn-line" asp-action="Index" asp-route-id="">Cancel</a></div></form></div>

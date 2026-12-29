@@ -1,0 +1,24 @@
+@model BloomVm
+@* Twelve petals, one per month. The length of the filled petal is the completed share of the tasks due that month. *@
+@{
+    string N(double d) => d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    // Razor reserves the <text> element, so the SVG one is written here.
+    Microsoft.AspNetCore.Html.IHtmlContent Label(string attributes, string text) => Html.Raw($"<text {attributes}>{Html.Encode(text)}</text>");
+    const string petal = "M0-24C21-44 21-82 0-100C-21-82-21-44 0-24Z";
+}
+<svg class="bloom" viewBox="-124 -124 248 248" role="img" aria-label="@Model.Description">
+    @foreach (var p in Model.Petals)
+    {
+        var angle = (p.Month - 1) * 30;
+        var name = new DateOnly(2000, p.Month, 1).ToString("MMMM");
+        var rad = (angle - 90) * Math.PI / 180;
+        <g class="@(p.Month == Model.CurrentMonth ? "now" : "")">
+            <title>@name: @(p.Total == 0 ? "no task due" : $"{p.Done} of {p.Total} tasks completed")</title>
+            <g transform="rotate(@angle)"><path class="bed" d="@petal" />
+            @if (p.Percent > 0) { <g transform="translate(0 -24) scale(@N(Math.Max(.12, p.Percent / 100.0))) translate(0 24)"><path class="fill" d="@petal" /></g> }</g>
+            @Label($"x=\"{N(113 * Math.Cos(rad))}\" y=\"{N(113 * Math.Sin(rad))}\"", name[..3])
+        </g>
+    }
+    @Label($"class=\"center\" y=\"{(Model.Caption == "" ? 1 : -3)}\"", Model.Center)
+    @if (Model.Caption != "") { @Label("y=\"12\"", Model.Caption) }
+</svg>

@@ -1,0 +1,14 @@
+@model HabitForm
+@{ var isNew = ViewContext.RouteData.Values["id"] == null; ViewData["Title"] = isNew ? "Add a habit" : "Edit habit"; }
+<div class="narrow"><div class="head"><h1>@ViewData["Title"]</h1></div><form method="post" class="panel"><div asp-validation-summary="ModelOnly"></div>
+    <field asp-for="Name" placeholder="Read 20 minutes" autofocus="@isNew" /><field asp-for="Description" rows="2" />
+    <div class="two">
+        <div class="field">
+            <label class="form-label" asp-for="Frequency"></label>
+            <select class="form-select" asp-for="Frequency" data-switch>@foreach (var f in Enum.GetValues<HabitFrequency>()) { <option value="@f">@f.Label()</option> }</select></div>
+        <div data-show="Frequency=Weekly"><field asp-for="TimesPerWeek" /></div>
+        <fieldset class="field" data-show="Frequency=Custom"><legend class="form-label">Days</legend>
+            <div class="d-flex flex-wrap gap-3">@foreach (var i in Enumerable.Range(1, 7)) { var d = (DayOfWeek)(i % 7); <label>
+                <input class="form-check-input" type="checkbox" name="Days" value="@d" checked="@Model.Days.Contains(d)" /> @d.ToString()[..3]</label> }</div><span class="field-error" asp-validation-for="Days"></span></fieldset>
+        <field asp-for="Category" /><field asp-for="StartDate" help="Choose an earlier date to record past days." /></div>
+    <div class="actions"><button class="btn btn-primary">@(isNew ? "Add habit" : "Save habit")</button><a class="btn btn-line" asp-action="@(isNew ? "Index" : "Details")">Cancel</a></div></form></div>

@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "BloomYear: a planner that knows how much time you have";
+    int[] done = [7, 8, 6, 9, 8, 5, 4, 7, 9, 6, 0, 0];
+    var bloom = new BloomVm(done.Select((d, i) => new Petal(i + 1, d, 10)).ToList(), 10, "", "", "Example of a year in BloomYear: ten petals filled to different lengths");
+}
+<section class="wrap hero">
+    <div>
+        <h1>Plan the year you have time for.</h1>
+        <p>BloomYear puts your goals, tasks, habits and budget in one place, then compares your plans with the hours you really have. You see what fits, what does not, and what to move.</p>
+        <div class="actions"><a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Create an account</a><a class="btn btn-line btn-lg" asp-controller="Account" asp-action="Login">Sign in</a></div>
+    </div>
+    <figure class="m-0 text-center">
+        <partial name="_Bloom" model="bloom" />
+        <figcaption class="muted small mt-2">An example year. Each petal is a month, and it grows as you complete that month's tasks.</figcaption>
+    </figure>
+</section>
+<section class="band" id="try"><div class="wrap try">
+    <div>
+        <h2>Try the Reality Check</h2>
+        <p class="mt-3 mb-0">Most plans fail on Sunday evening, when a 12-hour week receives 18 hours of work. Move the two sliders. In the application, the figures come from your own tasks and availability, with a proposed new date for each task that does not fit.</p></div>
+    <div class="panel" data-try>
+        <label class="d-block mb-3"><span class="d-flex justify-content-between"><span>Work planned this week</span><strong data-need>18 h</strong></span><input type="range" name="need" min="1" max="40" value="18" /></label>
+        <label class="d-block mb-4"><span class="d-flex justify-content-between"><span>Time you really have</span><strong data-have>12 h</strong></span><input type="range" name="have" min="1" max="40" value="12" /></label>
+        <div class="scale" aria-hidden="true"><div class="used"></div><div class="extra"></div><div class="mark"></div></div>
+        <p class="verdict mb-0" aria-live="polite">Your current schedule requires 18 h, but you only have 12 available. Consider rescheduling some lower-priority tasks.</p>
+    </div>
+</div></section>
+<section class="wrap answers" id="features">
+    <h2>Three questions, answered every day</h2>
+    <article><h3>What do I need to accomplish?</h3><dl>
+        <div><dt>Goals with milestones</dt><dd>Give each goal a measurable result. Its progress follows the steps you complete.</dd></div>
+        <div><dt>Tasks</dt><dd>Due dates, priorities and estimates, with a history of everything you moved or finished.</dd></div>
+        <div><dt>Guided planning</dt><dd>Say "I want to learn Java". The assistant asks three questions and drafts a plan you can edit.</dd></div>
+        <div><dt>Year plan</dt><dd>One theme for the year, one focus for each month.</dd></div></dl></article>
+    <article><h3>How can I organise my available time?</h3><dl>
+        <div><dt>Planner</dt><dd>Enter your free hours. BloomYear proposes time slots, and only adds the ones you accept.</dd></div>
+        <div><dt>Calendar</dt><dd>Tasks, time slots, events and goal deadlines by month, week or day.</dd></div>
+        <div><dt>Reminders</dt><dd>Deadlines, events and reviews, at the times you choose.</dd></div>
+        <div><dt>Budget</dt><dd>Income, expenses and savings goals, month by month.</dd></div></dl></article>
+    <article><h3>Am I actually making progress?</h3><dl>
+        <div><dt>Habits</dt><dd>Daily, weekly or on chosen days. Pause a habit and the days off do not count.</dd></div>
+        <div><dt>Reviews</dt><dd>Look back at the week or the month with the facts already filled in.</dd></div>
+        <div><dt>Analytics</dt><dd>Charts for any date range, calculated from what you recorded.</dd></div>
+        <div><dt>PDF reports</dt><dd>Monthly, annual and goal reports to keep or to share.</dd></div></dl></article>
+</section>
+<section class="band" id="how"><div class="wrap"><h2>How it works</h2><ol class="steps">
+    <li><h3>Say when you are free</h3><p>Two evenings and a Saturday morning are enough to start.</p></li>
+    <li><h3>Write down what matters</h3><p>Create goals and tasks, or let the assistant draft them.</p></li>
+    <li><h3>Check that it fits</h3><p>Reality Check shows the overload, and you decide what moves.</p></li>
+    <li><h3>Look back each week</h3><p>Five minutes to see what worked and choose the next priorities.</p></li></ol>
+    <a class="btn btn-soft btn-lg mt-4" asp-controller="Account" asp-action="Register">Create an account</a></div></section>

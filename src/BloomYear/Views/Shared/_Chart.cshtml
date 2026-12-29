@@ -1,0 +1,17 @@
+@model ChartVm
+@{
+    var json = JsonSerializer.Serialize(Model, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    string Show(decimal v) => Model.Unit == "%" ? $"{v:0}%" : Model.Unit == "" ? $"{v:0.##}" : Money.Format(v, Model.Unit);
+}
+@if (Model.Labels.Count == 0 || Model.Series.All(s => s.Values.All(v => v == 0)))
+{
+    <p class="muted mb-0">Nothing recorded for this period yet.</p>
+}
+else
+{
+    <div class="chart-box" style="height:@(Model.Height)px"><canvas data-chart="@json" role="img" aria-label="@Model.Title. The same figures are in the table below."></canvas></div>
+    <details class="data"><summary>Show as a table</summary>
+        <table class="table table-sm"><thead><tr><th></th>@foreach (var s in Model.Series) { <th class="r">@s.Name</th> }</tr></thead>
+        <tbody>@for (var i = 0; i < Model.Labels.Count; i++) { <tr><td>@Model.Labels[i]</td>@foreach (var s in Model.Series) { <td class="r">@Show(s.Values[i])</td> }</tr> }</tbody></table>
+    </details>
+}
